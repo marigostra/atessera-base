@@ -78,6 +78,15 @@
  *       Provides a static convenience method
  *       {@link atessera.markup.PresentationParser#parsePresentation
  *       parsePresentation(List&lt;String&gt;)} for one-step parsing.</dd>
+ *
+ *   <dt>{@link atessera.markup.SmartLines SmartLines}</dt>
+ *   <dd>A lightweight utility that parses a Dockerfile-style bracketed
+ *       argument list into individual string values. It accepts the exec
+ *       form syntax such as
+ *       {@code ["/bin/sh", "-c", "echo \"hello\""]}, handles JSON-like
+ *       string escapes, and returns non-bracketed input unchanged as a
+ *       single-element list. It deliberately supports only the subset of
+ *       JSON syntax needed for Docker command argument lists.</dd>
  * </dl>
  *
  * <h2>Extending the framework</h2>
@@ -99,6 +108,7 @@
  *
  * @see atessera.markup.TextStateParser
  * @see atessera.markup.PresentationParser
+ * @see atessera.markup.SmartLines
  * @see atessera.json.PresentationContent
  */
 package atessera.markup;
