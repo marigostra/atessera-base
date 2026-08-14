@@ -42,10 +42,12 @@ public final class SmartLines
      * <p>
      * Group 1 captures the raw text between the surrounding quotes. The
      * body is built from either a non-quote, non-backslash character or a
-     * backslash followed by any single character.
+     * backslash followed by any single character. The inner alternation is
+     * non-capturing so that group 1 contains the whole literal body rather
+     * than only the last iteration of the repeated group.
      */
     private static final Pattern STRING_LITERAL =
-	Pattern.compile("\"([^\"\\\\]|\\\\.)*\"");
+	Pattern.compile("\"((?:[^\"\\\\]|\\\\.)*)\"");
 
     /** Matches a possibly empty run of whitespace characters. */
     private static final Pattern WHITESPACE =
