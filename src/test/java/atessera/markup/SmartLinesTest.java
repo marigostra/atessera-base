@@ -13,9 +13,9 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 public class SmartLinesTest
 {
-    // ---- Non-bracketed (plain) input ----
+    // Non-bracketed (plain) input
 
-    @Test
+    @Test 
     void plainStringReturnsSingleElementList()
     {
 	final List<String> result = SmartLines.parse("echo hello");
@@ -36,8 +36,7 @@ public class SmartLinesTest
 	assertEquals(List.of(""), result);
     }
 
-    // ---- Empty bracketed list ----
-
+    // Empty bracketed list
     @Test
     void emptyBrackets()
     {
@@ -52,8 +51,7 @@ public class SmartLinesTest
 	assertEquals(List.of(), result);
     }
 
-    // ---- Single element ----
-
+    // Single element
     @Test
     void singleElement()
     {
@@ -75,8 +73,7 @@ public class SmartLinesTest
 	assertEquals(List.of(""), result);
     }
 
-    // ---- Multiple elements ----
-
+    // Multiple elements
     @Test
     void twoElements()
     {
@@ -98,8 +95,7 @@ public class SmartLinesTest
 	assertEquals(List.of("one", "two", "three"), result);
     }
 
-    // ---- Escape sequences ----
-
+    // Escape sequences
     @Test
     void escapedDoubleQuote()
     {
@@ -177,8 +173,7 @@ public class SmartLinesTest
 	assertEquals(List.of("a\tb\nc\\d\"e"), result);
     }
 
-    // ---- Dockerfile-like examples ----
-
+    // Dockerfile-like examples
     @Test
     void dockerCmdStyle()
     {
@@ -201,8 +196,7 @@ public class SmartLinesTest
 	assertEquals(List.of("java", "-jar", "app.jar"), result);
     }
 
-    // ---- Error cases ----
-
+    // Error cases
     @Test
     void bracketAtStartOnlyIsPlain()
     {
@@ -289,8 +283,7 @@ public class SmartLinesTest
 		     () -> SmartLines.parse(null));
     }
 
-    // ---- Edge cases ----
-
+    // Edge cases
     @Test
     void resultIsImmutable()
     {
