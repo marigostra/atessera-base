@@ -16,6 +16,21 @@ import static java.nio.file.Files.*;
 import static atessera.util.TextUtils.*;
 import static atessera.json.PublicationContent.*;
 
+/**
+ * Loads the content of a publication from a directory.
+ *
+ * <p>This loader walks the supplied directory, picks supported source
+ * files, sorts them by path, and assembles a
+ * {@link atessera.json.PublicationContent PublicationContent} model. Each
+ * matching file becomes a section; the section type is inferred from the
+ * file extension. Files named {@code abstract.md} and {@code abstract.tex}
+ * are treated specially as the publication abstract. Metadata from an
+ * {@code INFO.txt} file, if present, is applied to the resulting content.</p>
+ *
+ * <p>Supported source file extensions are {@code MD}, {@code TEX},
+ * {@code EQ}, {@code LST}, {@code UML}, {@code PLOT}, {@code MP},
+ * {@code DOT}, {@code PY}, {@code JAVA}, {@code C}, and {@code CPP}.</p>
+ */
 public final class PublicationDirLoader
 {
     static final Pattern
@@ -37,11 +52,22 @@ public final class PublicationDirLoader
     static final Set<String> EXT = new HashSet<>(Arrays.asList("MD", "TEX", "EQ", "LST", "UML", "PLOT", "MP", "DOT", "PY", "JAVA"));
     final Path publDir;
 
+    /**
+     * Creates a loader for the specified publication directory.
+     *
+     * @param publDir the publication directory, must not be {@code null}
+     */
     public PublicationDirLoader(Path publDir)
     {
-	this.publDir = publDir;
+	this.publDir = requireNonNull(publDir, "publDir can't be null");
     }
 
+    /**
+     * Loads the publication content from the configured directory.
+     *
+     * @return the loaded publication content
+     * @throws IOException if an I/O error occurs while reading the directory
+     */
     public PublicationContent load() throws IOException
     {
 	final List<Entry> entries;
@@ -90,6 +116,12 @@ public final class PublicationDirLoader
 	return c;
     }
 
+    /**
+     * Reads the publication abstract from {@code abstract.md} or
+     * {@code abstract.tex}.
+     *
+     * @return the abstract section, or {@code null} if no abstract file exists
+     */
         Section readAbstract()
     {
 	final Path mdFile = publDir.resolve(ABSTRACT_MD), latexFile = publDir.resolve(ABSTRACT_TEX);
@@ -109,6 +141,13 @@ public final class PublicationDirLoader
 	return null;
     }
 
+    /**
+     * Reads publication metadata from the specified info file and applies
+     * it to the given content.
+     *
+     * @param path the info file path
+     * @param cont the publication content to update
+     */
     static void readInfo(Path path, PublicationContent cont)
     {
 	readTextFile(path).forEach(line -> {
@@ -157,6 +196,10 @@ public final class PublicationDirLoader
 	    });
     }
     
+    /**
+     * A single source file discovered while walking the publication
+     * directory, along with its extracted metadata and text.
+     */
     static private final class Entry
     {
 	final Path path;

@@ -3,7 +3,7 @@
 
 /**
  * Provides a generic state-machine-based framework for parsing line-oriented
- * markup formats.
+ * markup formats, as well as directory-based publication loading.
  *
  * <p>This package contains reusable parsing infrastructure that is used by
  * higher-level subsystems to process structured text files. It does not
@@ -79,6 +79,20 @@
  *       {@link atessera.markup.PresentationParser#parsePresentation
  *       parsePresentation(List&lt;String&gt;)} for one-step parsing.</dd>
  *
+ *   <dt>{@link atessera.markup.PublicationDirLoader PublicationDirLoader}</dt>
+ *   <dd>Loads the content of a publication from a directory. It walks the
+ *       supplied directory, picks supported source files (by extension),
+ *       sorts them by path, and assembles a
+ *       {@link atessera.json.PublicationContent PublicationContent} model.
+ *       Each matching file becomes a section; the section type is inferred
+ *       from the file extension. Files named {@code abstract.md} and
+ *       {@code abstract.tex} are treated specially as the publication
+ *       abstract. Metadata from an {@code INFO.txt} file, if present, is
+ *       applied to the resulting content. Supported source file extensions
+ *       include {@code MD}, {@code TEX}, {@code EQ}, {@code LST},
+ *       {@code UML}, {@code PLOT}, {@code MP}, {@code DOT}, {@code PY},
+ *       {@code JAVA}, {@code C}, and {@code CPP}.</dd>
+ *
  *   <dt>{@link atessera.markup.SmartLines SmartLines}</dt>
  *   <dd>A lightweight utility that parses a Dockerfile-style bracketed
  *       argument list into individual string values. It accepts the exec
@@ -108,7 +122,9 @@
  *
  * @see atessera.markup.TextStateParser
  * @see atessera.markup.PresentationParser
+ * @see atessera.markup.PublicationDirLoader
  * @see atessera.markup.SmartLines
  * @see atessera.json.PresentationContent
+ * @see atessera.json.PublicationContent
  */
 package atessera.markup;

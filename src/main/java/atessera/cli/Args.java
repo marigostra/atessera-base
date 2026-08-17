@@ -1,174 +1,221 @@
 // SPDX-License-Identifier: BUSL-1.1
 // Copyright 2024-2026 Michael Pozhidaev <msp@luwrain.org>
 
-package scigineatessera.cli;
+package atessera.cli;
 
 import java.util.*;
 import com.beust.jcommander.*;
 
+/**
+ * Command-line arguments for the Alpha Tessera Base tool.
+ * <p>
+ * Uses JCommander for parsing and supports two subcommands:
+ * {@code publ} for compiling publications and {@code pres} for
+ * compiling presentations.
+ * </p>
+ */
 public final class Args
 {
+    /** The parsed command name ({@code "publ"} or {@code "pres"}). */
     String command;
-    final Publication publication = new Publication();
-        final Presentation presentation = new Presentation();
 
-            @Parameters(
-	commandNames = { "publ" },
-	commandDescription = "Compile a publication")
+    /** Publication subcommand parameters. */
+    final Publication publication = new Publication();
+
+    /** Presentation subcommand parameters. */
+    final Presentation presentation = new Presentation();
+
+    /**
+     * Parameters for the {@code publ} subcommand.
+     */
+    @Parameters(
+        commandNames = { "publ" },
+        commandDescription = "Compile a publication")
     static final class Publication
     {
-	@Parameter(
-	    names = { "--out", "-o" },
-	    description = "The output directory",
-	    	    arity = 1,
-	    required = false)
-	String outDir;
+        /** The output directory. */
+        @Parameter(
+            names = { "--out", "-o" },
+            description = "The output directory",
+            arity = 1,
+            required = false)
+        String outDir;
 
-		@Parameter(
-	    names = { "--debug" },
-	    description = "Create a directory with debug files",
-	    	    arity = 1,
-	    required = false)
-	String debugDir;
+        /** The debug directory path. */
+        @Parameter(
+            names = { "--debug" },
+            description = "Create a directory with debug files",
+            arity = 1,
+            required = false)
+        String debugDir;
 
-	@Parameter(
-	    names = { "--templ", "-t" },
-	    description = "Use the given template",
-	    arity = 1,
-	    required = true)
-	String templ;
+        /** The template to use. */
+        @Parameter(
+            names = { "--templ", "-t" },
+            description = "Use the given template",
+            arity = 1,
+            required = true)
+        String templ;
 
-		@Parameter(
-	    names = { "--dir", "-d" },
-	    description = "Use directory loader",
-	    required = false)
-	boolean dirLoader;
+        /** Whether to use directory loader. */
+        @Parameter(
+            names = { "--dir", "-d" },
+            description = "Use directory loader",
+            required = false)
+        boolean dirLoader;
 
-		@Parameter(
-	    names = { "--scan", "-s" },
-	    description = "Search the files containing the given regexp to compile",
-	    arity = 1,
-	    required = false)
-	String scan;
+        /** The regexp to scan files for compilation. */
+        @Parameter(
+            names = { "--scan", "-s" },
+            description = "Search the files containing the given regexp to compile",
+            arity = 1,
+            required = false)
+        String scan;
 
-	@Parameter(
-	    description = "FILE1 []FILE2 [...]",
-	    variableArity = true,
-	    required = true)
-	List<String> files;
+        /** The list of input files. */
+        @Parameter(
+            description = "FILE1 []FILE2 [...]",
+            variableArity = true,
+            required = true)
+        List<String> files;
     }
 
-        @Parameters(
-	commandNames = { "pres" },
-	commandDescription = "Compile a presentation")
+    /**
+     * Parameters for the {@code pres} subcommand.
+     */
+    @Parameters(
+        commandNames = { "pres" },
+        commandDescription = "Compile a presentation")
     static final class Presentation
     {
-	@Parameter(
-	    names = { "--out", "-o" },
-	    description = "The output directory",
-	    arity = 1,
-	    required = false)
-	String outDir;
+        /** The output directory. */
+        @Parameter(
+            names = { "--out", "-o" },
+            description = "The output directory",
+            arity = 1,
+            required = false)
+        String outDir;
 
-		@Parameter(
-	    names = { "--generated", "-g" },
-	    description = "Save the generated latex source and corresponding PDFs",
-	    arity = 1,
-	    required = false)
-	boolean saveLatex;
+        /** Whether to save the generated LaTeX source and corresponding PDFs. */
+        @Parameter(
+            names = { "--generated", "-g" },
+            description = "Save the generated latex source and corresponding PDFs",
+            arity = 1,
+            required = false)
+        boolean saveLatex;
 
-	@Parameter(
-	    names = { "--final", "-f" },
-	    description = "The file with the final frame",
-	    arity = 1,
-	    required = false)
-	String finalFrame;
-    
-		@Parameter(
-	    names = { "--local-final", "-l" },
-	    description = "The name of the file with the local final frame (checked in the directory of the presentation)",
-	    arity = 1,
-	    required = false)
-	String localFinalFrame;
+        /** The file with the final frame. */
+        @Parameter(
+            names = { "--final", "-f" },
+            description = "The file with the final frame",
+            arity = 1,
+            required = false)
+        String finalFrame;
 
-		@Parameter(
-	    names = { "--include-image", "-i" },
-	    description = "Precompile the image to make it available for all presentations",
-	    variableArity = true,
-	    required = false)
-	List<String> includeImages;
+        /**
+         * The name of the file with the local final frame
+         * (checked in the directory of the presentation).
+         */
+        @Parameter(
+            names = { "--local-final", "-l" },
+            description = "The name of the file with the local final frame (checked in the directory of the presentation)",
+            arity = 1,
+            required = false)
+        String localFinalFrame;
 
-			@Parameter(
-	    names = { "--images-dir", "-d" },
-	    description = "Include the directory to the list of search path for images",
-	    variableArity = true,
-	    required = false)
-	List<String> imagesDirs;
+        /** Images to precompile for availability in all presentations. */
+        @Parameter(
+            names = { "--include-image", "-i" },
+            description = "Precompile the image to make it available for all presentations",
+            variableArity = true,
+            required = false)
+        List<String> includeImages;
 
-	@Parameter(
-	    names = { "--templ", "-t" },
-	    description = "Use the given template",
-	    arity = 1,
-	    required = false)
-	String templ;
+        /** Additional directories to search for images. */
+        @Parameter(
+            names = { "--images-dir", "-d" },
+            description = "Include the directory to the list of search path for images",
+            variableArity = true,
+            required = false)
+        List<String> imagesDirs;
 
-		@Parameter(
-	    names = { "--footline", "-F" },
-	    description = "Set the footline text",
-	    arity = 1,
-	    required = false)
-	String footline;
+        /** The template to use. */
+        @Parameter(
+            names = { "--templ", "-t" },
+            description = "Use the given template",
+            arity = 1,
+            required = false)
+        String templ;
 
-			@Parameter(
-	    names = { "--default-author", "-A" },
-	    description = "Set the default author name",
-	    arity = 1,
-	    required = false)
-	String defaultAuthors;
+        /** The footline text. */
+        @Parameter(
+            names = { "--footline", "-F" },
+            description = "Set the footline text",
+            arity = 1,
+            required = false)
+        String footline;
 
-				@Parameter(
-	    names = { "--default-institute", "-I" },
-	    description = "Set the default institute name",
-	    arity = 1,
-	    required = false)
-	String defaultInstitute;
+        /** The default author name. */
+        @Parameter(
+            names = { "--default-author", "-A" },
+            description = "Set the default author name",
+            arity = 1,
+            required = false)
+        String defaultAuthors;
 
-		@Parameter(
-	    names = { "--scan", "-s" },
-	    description = "Search the files containing the given regexp to compile",
-	    arity = 1,
-	    required = false)
-	String scan;
+        /** The default institute name. */
+        @Parameter(
+            names = { "--default-institute", "-I" },
+            description = "Set the default institute name",
+            arity = 1,
+            required = false)
+        String defaultInstitute;
 
-	@Parameter(
-	    description = "FILE1 []FILE2 [...]",
-	    variableArity = true,
-	    required = true)
-	List<String> files;
+        /** The regexp to scan files for compilation. */
+        @Parameter(
+            names = { "--scan", "-s" },
+            description = "Search the files containing the given regexp to compile",
+            arity = 1,
+            required = false)
+        String scan;
+
+        /** The list of input files. */
+        @Parameter(
+            description = "FILE1 []FILE2 [...]",
+            variableArity = true,
+            required = true)
+        List<String> files;
     }
 
+    /** Whether to print the help screen and exit. */
     @Parameter(
-	names = {"-h", "--help"},
-	description = "Print the help screen and exit",
-	help = true,
-	required = false)
+        names = {"-h", "--help"},
+        description = "Print the help screen and exit",
+        help = true,
+        required = false)
     boolean help;
 
+    /**
+     * Parses command-line arguments.
+     *
+     * @param args the command-line arguments
+     * @return the parsed {@link Args} instance
+     */
     static Args parse(String[] args)
     {
-	final var a = new Args();
-	JCommander cmd = JCommander.newBuilder()
-	.addObject(a)
-					    .addCommand(a.publication)
-	.addCommand(a.presentation)
-	.build();
-	cmd.parse(args);
-	a.command = cmd.getParsedCommand();
-	if (a.help || a.command == null || a.command.trim().isEmpty())
-	{
-	    cmd.usage();
-	    System.exit(0);
-	}
-	return a;
+        final var a = new Args();
+        JCommander cmd = JCommander.newBuilder()
+            .addObject(a)
+            .addCommand(a.publication)
+            .addCommand(a.presentation)
+            .build();
+        cmd.parse(args);
+        a.command = cmd.getParsedCommand();
+        if (a.help || a.command == null || a.command.trim().isEmpty())
+        {
+            cmd.usage();
+            System.exit(0);
+        }
+        return a;
     }
 }
