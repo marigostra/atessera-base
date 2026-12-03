@@ -12,7 +12,7 @@ import static java.util.Objects.*;
 /**
  * Structured description of a presentation (LaTeX Beamer slides).
  *
- * <p>This class captures the metadata (title, authors, date, theme) and
+ * <p>This class captures the metadata (title, authors, institute, date, theme) and
  * the slide content of a presentation. It is designed to be serialized to
  * and from JSON via {@link #toJson(PresentationContent)} and
  * {@link #fromJson(String)}, and serves as the primary input for
@@ -138,14 +138,17 @@ public final class PresentationContent
     /** Authors string (e.g. {@code "Ivanov I. I."}). */
     private String authors;
 
+        /** Institute string (e.g. {@code "Tomsk State University"}). */
+    private String institute;
+
     /** Presentation date (free-form string). */
     private String date;
 
     /** Beamer theme name (e.g. {@code "Madrid"}, {@code "Copenhagen"}). */
     private String theme;
 
-    /** Output file name (e.g. {@code "slides.pdf"}). */
-    private String outFile;
+    /** Output file name (e.g. {@code "suggestions.pdf"}). */
+    private String output;
 
     /** The list of frames (slides) that make up the presentation. */
     private List<Frame> frames;
