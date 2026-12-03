@@ -19,7 +19,6 @@ import atessera.markdown.*;
 import atessera.templ.*;
 
 import static java.util.Objects.*;
-import static java.lang.Character.*;
 import static java.util.stream.Collectors.*;
 import static atessera.util.TextUtils.*;
 import static atessera.util.LatexUtils.*;
@@ -132,15 +131,7 @@ public final class TexTranslator
 	final var templ = new PublicationTemplate(engineFactory);
 	templ.setHeader(publ);
 	templ.setSections(translateSections());
-	final var biblio = new ArrayList<>(new BiblioExtractor().extract(publ.getSections())
-					   .entrySet()
-					   .stream()
-					   .toList());
-						   log.info("{} bibliography entries collected", biblio.size());
-	Collections.sort(biblio, (e1, e2)->{
-		return onlyLettersAndDigits(e1.getValue()).toLowerCase().compareTo(onlyLettersAndDigits(e2.getValue()).toLowerCase());
-	    });
-	templ.setBiblio(biblio);	    
+	templ.setBiblio(new BiblioExtractor().extract(publ.getSections()));
 	if (publ.getAbs() != null && publ.getAbs().getType() != null)
 	{
 	    if (publ.getAbs().getType() == PublicationContent.SectionType.MARKDOWN)
@@ -229,26 +220,5 @@ public final class TexTranslator
 	if (caption == null || caption.isEmpty())
 	    return "";
 	return markdown.parse(caption).stream().collect(joining("\n"));
-    }
-
-    /**
-     * Extracts only letters and digits from the given text, discarding
-     * all other characters. Used for sorting bibliography entries in a
-     * locale-independent manner.
-     *
-     * @param text the input text; may be {@code null}
-     * @return a string containing only the letters and digits from the
-     *         input; never {@code null}
-     */
-    private String onlyLettersAndDigits(String text)
-    {
-	final var b = new StringBuilder();
-	for(int i = 0;i < text.length();i++)
-	{
-	    final var ch = text.charAt(i);
-	    if (isLetter(ch) || isDigit(ch))
-		b.append(ch);
-	}
-	return new String(b);
     }
 }

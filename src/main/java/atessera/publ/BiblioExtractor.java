@@ -5,12 +5,16 @@ package atessera.publ;
 
 import java.util.*;
 
+import org.commonmark.node.*;
+
 import atessera.markdown.*;
 import atessera.markdown.parsers.*;
+import atessera.markdown.linkprocs.*;
 import atessera.markdown.blocks.*;
 import atessera.json.PublicationContent.*;
 
 import static java.util.stream.Collectors.*;
+import static java.lang.Character.*;
 
 /**
  * Extracts bibliography entries from the Markdown sections of a
@@ -92,9 +96,9 @@ public final class BiblioExtractor
      *         never {@code null}, but may be empty if no bibliography
      *         items are found
      */
-    public Map<String, String> extract(List<Section> sections)
+    public List<String> extract(List<Section> sections)
     {
-	return sections.stream()
+	final var bib = new TreeMap<>(sections.stream()
 	.filter(e -> e.getType() == SectionType.MARKDOWN)
 	.flatMap(e -> {
 		final var doc = markup.parser.parse(e.getSource().stream().collect(joining("\n")));
@@ -106,11 +110,44 @@ public final class BiblioExtractor
 		return items.stream();
 	    })
 	.collect(toMap(
-		       e -> e.getLabel(),
+		       e -> getText(e),
 		       e -> {
 			   final var b = new StringBuilder();
 			   markup.renderer.render(e, b);
 			   return new String(b);
-			   }));
+		       })));
+	return bib.entrySet().stream().map(e -> e.getValue()).toList();
+    }
+
+	String getText(BibItem bibItem)
+	{
+	    final var b = new StringBuilder();
+	    new EnumNodes(e -> {
+		    if (e instanceof Text text)
+			b.append(onlyLettersAndDigits(text.getLiteral()));
+	    }).enumerate(bibItem);
+	    return new String(b);
+	}
+
+        /**
+     * Extracts only letters and digits from the given text, discarding
+     * all other characters. Used for sorting bibliography entries in a
+     * locale-independent manner.
+     *
+     * @param text the input text; may be {@code null}
+     * @return a string containing only the letters and digits from the
+     *         input; never {@code null}
+     */
+    private String onlyLettersAndDigits(String text)
+    {
+	final var b = new StringBuilder();
+	for(int i = 0;i < text.length();i++)
+	{
+	    final var ch = text.charAt(i);
+	    if (isLetter(ch) || isDigit(ch))
+		b.append(ch);
+	}
+	return new String(b);
     }
 }
+
