@@ -52,9 +52,8 @@ public class MathBlockParser extends AbstractBlockParser
 	{
 	            if (state.getIndent() >= 4)
                 return BlockStart.none();
-            final var index = state.getNextNonSpaceIndex();
-            final var content = state.getLine().getContent();
-
+		                final var index = state.getNextNonSpaceIndex();
+				final var content = String.valueOf(state.getLine().getContent()).substring(index);
 	    var m = PAT_EQ.matcher(content);
 	    if (m.find())
 		return BlockStart.of(new MathBlockParser(MathBlockDefinition.Type.EQUATION, m.group(1).trim(), null)).atIndex(m.end());
@@ -64,11 +63,6 @@ public class MathBlockParser extends AbstractBlockParser
 	    m = PAT_SIMPLE.matcher(content);
 	    if (m.find())
 		return BlockStart.of(new MathBlockParser(MathBlockDefinition.Type.REGULAR, m.group(1).trim(), null)).atIndex(m.end());
-
-
-
-
-
 	    		                return BlockStart.none();
                 }
         }

@@ -19,4 +19,6 @@ public interface Renderers
     String renderEnd(MultiBlock block);
         String renderBegin(BibItem bibItem);
     String renderEnd(BibItem bibItem);
+            String renderBegin(HeadingNote note);
+    String renderEnd(HeadingNote note);
 }

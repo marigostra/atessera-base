@@ -11,6 +11,7 @@ import org.commonmark.parser.beta.*;
 
 import atessera.markdown.tex.*;
 import atessera.markdown.parsers.*;
+import atessera.markdown.linkprocs.*;
 import atessera.markdown.renderers.*;
 import atessera.markdown.blocks.*;
 
@@ -23,7 +24,7 @@ public class LatexTarget extends RenderersBase
     public final Parser parser;
     public final org.commonmark.renderer.Renderer renderer;
     private final Set<Features> features;
-    public final Map<String, String> biblio = new HashMap<>();
+    private final Map<String, String> biblio = new HashMap<>();
 
     public LatexTarget(Set<Features> features)
     {
@@ -44,11 +45,13 @@ public class LatexTarget extends RenderersBase
 	    p.linkProcessor(new CiteLinkProcessor());
 	    p.customBlockParserFactory(new BibItemParserFactory());
 	}
-	p.inlineParserFactory(c -> new atessera.markdown.cust.InlineParserImpl(c, false));
+	p.inlineParserFactory(c -> new atessera.markdown.inline.InlineParserImpl(c, false));
+	p.customBlockParserFactory(new HeadingNoteParserFactory());
 	this.parser = p.build();
 	this.renderer = new TexRenderer.Builder()
 	.nodeRendererFactory(c -> new TexNodeRenderer(this, c, features.contains(Features.SILENT_BIB_ITEMS)))
 	.build();
+	
 	this.features = features;
     }
 
@@ -59,7 +62,7 @@ public class LatexTarget extends RenderersBase
 	    p.customBlockParserFactory(f);
 	for(var pr: linkProcs)
 	    p.linkProcessor(pr);
-		p.inlineParserFactory(c -> new atessera.markdown.cust.InlineParserImpl(c, false));
+		p.inlineParserFactory(c -> new atessera.markdown.inline.InlineParserImpl(c, false));
 	this.parser = p.build();
 	this.renderer = new TexRenderer.Builder()
 	.nodeRendererFactory(c -> new TexNodeRenderer(this, c, silentBibItems))
@@ -72,6 +75,64 @@ public class LatexTarget extends RenderersBase
     {
 	this(EnumSet.noneOf(Features.class));
     }
+
+            @Override public String renderBegin(MultiBlock block)
+    {
+	if (block.isFigure())
+	    return "\\begin{figure}[h]\n\\begin{center}\n";
+	if (block.isColumns())
+	    return "\\begin{columns}[t]\n";
+		if (block.isAlert())
+		    return "\\begin{alertblock}{" + parse(block.getCaption()).trim() + "}\n";
+		if (block.isExample())
+		    return "\\begin{exampleblock}{" + parse(block.getCaption()).trim() + "}\n";
+		final int width = block.getColWidth();
+		if (width > 0)
+		    		    	return "\\begin{column}{0." + width + "\\textwidth}\n";
+		return "\\begin{block}{" + parse(block.getCaption()).trim() + "}\n";
+    }
+    
+    @Override public String renderEnd(MultiBlock block)
+    {
+	if (block.isFigure())
+		    return "\\end{center}\n\\end{figure}\n";
+	if (block.isColumns())
+	    return "\\end{columns}\n";
+	if (block.isAlert())
+	    	return "\\end{alertblock}\n\n";
+		if (block.isExample())
+	    	return "\\end{exampleblock}\n\n";
+			final int width = block.getColWidth();
+		if (width > 0)
+		    		    	return "\\end{column}\n";
+	return "\\end{block}\n\n";
+    }
+
+                        @Override public String renderBegin(HeadingNote note)
+    {
+	switch(note.getType())
+	{
+	case CENTER:
+	    return "\\begin{center}\n\\section*{";
+	default:
+	    	return "";
+	}
+    }
+    
+    @Override public String renderEnd(HeadingNote note)
+    {
+	switch(note.getType())
+	{
+	case CENTER:
+	    return "}\n\\end{center}\n\n";
+	default:
+		return "";
+	}
+    }
+
+
+
+    
 
             @Override public String renderBegin(BibItem bibItem)
     {
@@ -105,15 +166,8 @@ public class LatexTarget extends RenderersBase
 
     public String parse(String text)
     {
+		final var doc = parser.parse(text);
 	final var b = new StringBuilder();
-	final var doc = parser.parse(text);
-	if (features.contains(Features.CITE))
-	{
-	    new EnumNodes(n -> {
-		    if (n instanceof CiteDefinition cite)
-			biblio.put(cite.getRef().trim(), cite.getText().trim());
-	    }).enumerate(doc);
-	}
 	renderer.render(doc, b);
 	return new String(b);
     }

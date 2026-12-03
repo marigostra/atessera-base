@@ -143,12 +143,7 @@ final class CoreRenderer extends AbstractVisitor implements NodeRenderer
 
     @Override public void visit(Image image)
     {
-	wr.write("\\begin{wrapfigure}{r}{0.25\\textwidth}\n");
-	wr.write("\\centering\n");
-	wr.write("\\includegraphics[width=0.23\\textwidth]{" + LatexUtils.escapeStrict(image.getDestination()) + ".pdf}\n");
-	//     "\caption{Пример рисунка с обтеканием текста}"
-	//     "\label{fig:example}"
-	wr.write("\\end{wrapfigure}");
+		wr.write("\\includegraphics[" + image.getTitle() + "]{" + LatexUtils.escapeStrict(image.getDestination()) + ".pdf}");
     }
 
     @Override public void visit(IndentedCodeBlock indentedCodeBlock)

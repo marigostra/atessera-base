@@ -35,17 +35,23 @@ public class TexNodeRenderer implements NodeRenderer
 	    renderChildren(h);
 	    writer.write(renderers.renderHeadingClosing());
 	}
-		if (node instanceof MultiBlock b)
+	if (node instanceof MultiBlock b)
 	{
 	    writer.write(renderers.renderBegin(b));
 	    renderChildren(b);
 	    writer.write(renderers.renderEnd(b));
 	}
-				if (!silentBibItems && node instanceof BibItem bibItem)
+	if (!silentBibItems && node instanceof BibItem bibItem)
 	{
 	    writer.write(renderers.renderBegin(bibItem));
 	    renderChildren(bibItem);
 	    writer.write(renderers.renderEnd(bibItem));
+	}
+	if (node instanceof HeadingNote note)
+	{
+	    writer.write(renderers.renderBegin(note));
+	    renderChildren(note);
+	    writer.write(renderers.renderEnd(note));
 	}
 	if (node instanceof MathDefinition math)
 	    writer.write(renderers.render(math));
@@ -55,14 +61,18 @@ public class TexNodeRenderer implements NodeRenderer
 	    writer.write(renderers.render(label));
 	if (node instanceof Reference ref)
 	    writer.write(renderers.render(ref));
+		if (node instanceof CiteReference ref)
+	    writer.write(renderers.render(ref));
     }
-
+    
         @Override public Set<Class<? extends Node>> getNodeTypes()
     {
 	return new HashSet<>(Arrays.asList(
 					   Heading.class,
+					   HeadingNote.class,
+					   BibItem.class,					   
+					   CiteReference.class,
 					   Reference.class,
-					   BibItem.class,
 					   MultiBlock.class,
 					   MathDefinition.class,
 					   MathBlockDefinition.class,

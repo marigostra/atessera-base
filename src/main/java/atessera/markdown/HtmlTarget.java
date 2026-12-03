@@ -17,6 +17,7 @@ import org.commonmark.parser.block.*;
 
 import atessera.markdown.blocks.*;
 import atessera.markdown.parsers.*;
+import atessera.markdown.linkprocs.*;
 import atessera.markdown.renderers.*;
 
 import static java.util.Objects.*;
@@ -60,7 +61,7 @@ public class HtmlTarget extends RenderersBase
 	    p.linkProcessor(new CiteLinkProcessor());
 	    p.customBlockParserFactory(new CiteBlockParser.Factory());
 	}
-	p.inlineParserFactory(c -> new atessera.markdown.cust.InlineParserImpl(c, allowHtmlInlines));
+	p.inlineParserFactory(c -> new atessera.markdown.inline.InlineParserImpl(c, allowHtmlInlines));
 	this.parser = p.build();
     }
 
@@ -205,9 +206,7 @@ return new HtmlRenderer.Builder()
 		wasEscaping = true;
 		continue;
 	    case '~':
-		if (i > 0 && !isWhitespace(text.charAt(i)))
-		    b.append(NBSP); else
-		    b.append("~");
+		    b.append(NBSP);
 		continue;
 	    case '<':
 		if (cc == '<')

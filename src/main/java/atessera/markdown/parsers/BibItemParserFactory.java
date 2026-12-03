@@ -16,11 +16,11 @@ import static java.util.Objects.*;
 public final class BibItemParserFactory implements BlockParserFactory
 {
 static private final Pattern
-    PAT_BIB_ITEM = Pattern.compile("^\\*\\*\\*\\s+\\[#([-a-zA-Z0-9_]+)\\]");
+    PAT_BIB_ITEM = Pattern.compile("^\\*\\*\\*\\s*\\[#([-a-zA-Z0-9_]+)\\]");
     
         @Override public BlockStart tryStart(ParserState state, MatchedBlockParser matchedBlockParser)
     {
-	if (state.getIndent() > 0)
+	if (state.getIndent() > 0 || state.getIndex() > 0)
                 return BlockStart.none();
             var content = state.getLine().getContent();
 	    final var m = PAT_BIB_ITEM.matcher(content);

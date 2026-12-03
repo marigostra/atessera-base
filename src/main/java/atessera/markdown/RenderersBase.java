@@ -66,5 +66,16 @@ public class RenderersBase implements Renderers
     {
 		return "";
     }
+
+                    @Override public String renderBegin(HeadingNote note)
+    {
+	return "";
+    }
+    
+    @Override public String renderEnd(HeadingNote note)
+    {
+		return "";
+    }
+
 }
     

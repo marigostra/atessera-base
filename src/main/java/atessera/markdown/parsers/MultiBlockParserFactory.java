@@ -16,7 +16,7 @@ import static java.util.Objects.*;
 public final class MultiBlockParserFactory implements BlockParserFactory
 {
 static private final Pattern
-    PAT_HEADING = Pattern.compile("^\\s*(\\[[0-9!|%*]{0,5}\\])?(\\s+(.*))?\\s*$");
+    PAT_HEADING = Pattern.compile("^\\s*(\\[[0-9a-zA-Z!|%{0,3}]{0,5}\\])?(\\s+(.*))?\\s*$");
     
         @Override public BlockStart tryStart(ParserState state, MatchedBlockParser matchedBlockParser)
     {
@@ -27,15 +27,15 @@ static private final Pattern
             if (content.charAt(index) != '>')
                 return BlockStart.none();
             index++;
-	                                var label = "";
-					var caption = String.valueOf(content).substring(index).trim();
-					final var m = PAT_HEADING.matcher(caption);
-					if (m.find())
-					    return BlockStart.of(new MultiBlockParser(new MultiBlock(label,
-												     requireNonNullElse(m.group(1), ""),
-												     requireNonNullElse(m.group(3), ""))))
-					    .atIndex(content.length());
-					return BlockStart.of(new MultiBlockParser(new MultiBlock(label, "", caption)))
-																															.atIndex(content.length());
-            }
+	    var label = "";
+	    var caption = String.valueOf(content).substring(index).trim();
+	    final var m = PAT_HEADING.matcher(caption);
+	    if (m.find())
+		return BlockStart.of(new MultiBlockParser(new MultiBlock(label,
+									 requireNonNullElse(m.group(1), ""),
+									 requireNonNullElse(m.group(3), ""))))
+		.atIndex(content.length());
+	    return BlockStart.of(new MultiBlockParser(new MultiBlock(label, "", caption)))
+	    .atIndex(content.length());
     }
+}
