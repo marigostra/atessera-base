@@ -1,0 +1,294 @@
+\documentclass[9pt,aspectratio=169]{beamer}
+\usepackage[T2A]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[english,russian]{babel}
+\usepackage{graphicx}
+\usepackage[most]{tcolorbox}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{xspace}
+%%\usepackage{tikz}
+
+%% To use \sout
+\usepackage[normalem]{ulem}
+
+%% The palette
+\definecolor{bgdark}{HTML}{FBF9F5}       % чуть молочный фон
+\definecolor{bgpanel}{HTML}{F1E9DF}      % пастельная карточка титула
+\definecolor{bgpanel2}{HTML}{EEE9E2}
+
+\definecolor{fgmain}{HTML}{191919}       % почти чёрный текст
+\definecolor{fgmuted}{HTML}{62656A}
+
+\definecolor{accentblue}{HTML}{3268A8}
+\definecolor{accentgreen}{HTML}{337A59}
+\definecolor{accentred}{HTML}{AC4B58}
+\definecolor{accentyellow}{HTML}{92712E}
+
+\definecolor{blockblue}{HTML}{E8F0FA}
+\definecolor{blockgreen}{HTML}{E8F3EB}
+\definecolor{blockred}{HTML}{FAE9EA}
+
+\setbeamercolor{background canvas}{bg=bgdark}
+\setbeamercolor{normal text}{fg=fgmain, bg=bgdark}
+\setbeamercolor{structure}{fg=accentblue}
+\setbeamercolor{frametitle}{fg=fgmain} %%Deleted , bg=bgdark
+\setbeamercolor{title}{fg=fgmain}
+\setbeamercolor{author}{fg=fgmuted}
+\setbeamercolor{institute}{fg=fgmuted}
+\setbeamercolor{date}{fg=fgmuted}
+\setbeamercolor{itemize item}{fg=accentblue}
+\setbeamercolor{itemize subitem}{fg=accentgreen}
+\setbeamercolor{itemize subsubitem}{fg=accentyellow}
+\setbeamercolor{enumerate item}{fg=accentblue}
+
+\setbeamerfont{frametitle}{size=\large, series=\bfseries}
+\setbeamerfont{framesubtitle}{size=\small, series=\mdseries, shape=\itshape}
+\setbeamerfont{title}{size=\LARGE, series=\bfseries} %%Исходно было \LARGE
+\setbeamerfont{institute}{size=\footnotesize, shape=\itshape}
+
+%% Block boxes
+\tcbset{
+  pastelblock/.style={
+    enhanced,
+    coltext=fgmain,
+    boxrule=0pt,
+    arc=3mm,
+    outer arc=3mm,
+    boxsep=0pt,
+    left=3.5mm,
+    right=3.5mm,
+    top=2mm,
+    bottom=2.5mm,
+    before skip=0.8em,
+    after skip=0.8em,
+    fonttitle=\bfseries,
+    lefttitle=0pt,
+    righttitle=0pt,
+    toptitle=0pt,
+    bottomtitle=1.5mm
+  }
+}
+
+%% Regular block (blue)
+\setbeamertemplate{block begin}{%
+  \begin{tcolorbox}[
+    pastelblock,
+    colback=blockblue,
+    colframe=blockblue,
+    colbacktitle=blockblue,
+    coltitle=accentblue,
+    title={\insertblocktitle}
+  ]%
+}
+\setbeamertemplate{block end}{\end{tcolorbox}}
+
+% exampleblock (green)
+\setbeamertemplate{block example begin}{%
+  \begin{tcolorbox}[
+    pastelblock,
+    colback=blockgreen,
+    colframe=blockgreen,
+    colbacktitle=blockgreen,
+    coltitle=accentgreen,
+    title={\insertblocktitle}
+  ]%
+}
+\setbeamertemplate{block example end}{\end{tcolorbox}}
+
+%% Alert block (red)
+\setbeamertemplate{block alerted begin}{%
+  \begin{tcolorbox}[
+    pastelblock,
+    colback=blockred,
+    colframe=blockred,
+    colbacktitle=blockred,
+    coltitle=accentred,
+    title={\insertblocktitle}
+  ]%
+}
+\setbeamertemplate{block alerted end}{\end{tcolorbox}}
+
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{itemize item}{\raisebox{0.3ex}{\scriptsize$\bullet$}}
+
+%% Horizontal spaces
+\makeatletter
+\setlength{\parskip}{0pt}
+\setlength{\itemsep}{2pt plus 1pt minus 1pt}
+\setlength{\topsep}{2pt plus 1pt minus 1pt}
+\setlength{\parsep}{1pt plus 1pt minus 1pt}
+\makeatother
+
+\setbeamertemplate{itemize subitem}{\raisebox{0.3ex}{\scriptsize$\circ$}}
+
+\setbeamertemplate{frametitle}{%
+  \nointerlineskip\vspace{0.6em}%
+  \begin{beamercolorbox}[wd=\paperwidth,leftskip=1.2em,rightskip=1.2em]{frametitle}%
+    {\usebeamerfont{frametitle}\insertframetitle\par}%
+    \vspace{0.02em}%
+    {\usebeamerfont{framesubtitle}\color{fgmuted}\insertframesubtitle\par}%
+    \vspace{0.02em}%
+  \end{beamercolorbox}\vspace{0.3em}%
+}
+
+\setbeamertemplate{title page}{%
+  \begin{center}
+    \vspace*{0.5em}
+%% Put a top divider there
+    \vspace{1.5em}
+    {\usebeamerfont{title}
+     \color{fgmain}
+     \inserttitle\par}
+    \vspace{1.2em}
+% Put a second divider there
+    \vspace{2.5em}
+    \begin{tcolorbox}[
+      enhanced,
+      width=0.9\paperwidth,
+      colback=bgpanel,
+      colframe=bgpanel,
+      boxrule=0pt,
+      arc=3mm,
+      outer arc=3mm,
+      left=4mm,
+      right=4mm,
+      top=3mm,
+      bottom=3mm,
+      halign=center,
+      boxsep=0pt
+    ]
+    
+      {\usebeamerfont{author}
+       \color{fgmuted}
+       \insertauthor\par}
+
+      \vspace{0.4em}
+
+      {\usebeamerfont{institute}
+       \color{fgmuted}
+       \insertinstitute\par}
+
+      \vspace{0.6em}
+
+      {\usebeamerfont{date}
+       \color{fgmuted}
+       \insertdate\par}
+
+    \end{tcolorbox}
+
+  \end{center}
+}
+
+%% The bottom box
+\setbeamertemplate{footline}{%
+  \begin{beamercolorbox}[wd=\paperwidth,ht=2ex,dp=1ex,leftskip=1.2em,rightskip=1.2em]{background canvas}%
+    {\scriptsize\color{fgmuted} $FOOTLINE}%
+    \hfill%
+    {\scriptsize\color{fgmuted} \insertframenumber{} / \inserttotalframenumber}%
+  \end{beamercolorbox}%
+}
+
+\hypersetup{
+  colorlinks=true,
+  urlcolor=accentblue,
+  linkcolor=accentblue,
+  pdfcreator={Alpha Tessera},
+  pdfproducer={$INSTITUTE}
+}
+
+%% Plain greek letters
+\DeclareSymbolFont{greek}{U}{eur}{m}{n}                                                        
+\SetSymbolFont{greek}{bold}{U}{eur}{b}{n}                                                      
+\DeclareSymbolFontAlphabet{\gr}{greek}                                                         
+\DeclareMathSymbol{\alpha}{\mathord}{greek}{"0B}                                               
+\DeclareMathSymbol{\beta}{\mathord}{greek}{"0C}                                                
+\DeclareMathSymbol{\gamma}{\mathord}{greek}{"0D}                                               
+\DeclareMathSymbol{\delta}{\mathord}{greek}{"0E}                                               
+\DeclareMathSymbol{\epsilon}{\mathord}{greek}{"0F}                                             
+\DeclareMathSymbol{\zeta}{\mathord}{greek}{"10}                                                
+\DeclareMathSymbol{\eta}{\mathord}{greek}{"11}                                                 
+\DeclareMathSymbol{\theta}{\mathord}{greek}{"12}                                               
+\DeclareMathSymbol{\iota}{\mathord}{greek}{"13}                                                
+\DeclareMathSymbol{\kappa}{\mathord}{greek}{"14}                                               
+\DeclareMathSymbol{\lambda}{\mathord}{greek}{"15}                                              
+\DeclareMathSymbol{\mu}{\mathord}{greek}{"16}                                                  
+\DeclareMathSymbol{\nu}{\mathord}{greek}{"17}                                                  
+\DeclareMathSymbol{\xi}{\mathord}{greek}{"18}                                                  
+\DeclareMathSymbol{\pi}{\mathord}{greek}{"19}                                                  
+\DeclareMathSymbol{\rho}{\mathord}{greek}{"1A}                                                 
+\DeclareMathSymbol{\sigma}{\mathord}{greek}{"1B}                                               
+\DeclareMathSymbol{\tau}{\mathord}{greek}{"1C}                                                 
+             \DeclareMathSymbol{\upsilon}{\mathord}{greek}{"1D}                                             
+\DeclareMathSymbol{\phi}{\mathord}{greek}{"1E}                                                 
+\DeclareMathSymbol{\chi}{\mathord}{greek}{"1F}                                                 
+\DeclareMathSymbol{\psi}{\mathord}{greek}{"20}                                                 
+\DeclareMathSymbol{\omega}{\mathord}{greek}{"21}                                               
+\DeclareMathSymbol{\varepsilon}{\mathord}{greek}{"22}                                          
+\DeclareMathSymbol{\vartheta}{\mathord}{greek}{"23}                                            
+\DeclareMathSymbol{\varpi}{\mathord}{greek}{"24}                                               
+\let\varrho\rho                                                                                
+\let\varsigma\sigma                                                                            
+\DeclareMathSymbol{\varphi}{\mathord}{greek}{"27}                                              
+
+
+\title{$TITLE}
+\author{$AUTHORS}
+\date{$DATE}
+\institute{$INSTITUTE}
+
+\begin{document}
+\begin{frame}[plain]
+\titlepage
+\end{frame}
+
+#foreach($FR in $FRAMES)
+
+#if ($FR.type == "REGULAR")
+\begin{frame}
+\frametitle{$FR.title}
+\framesubtitle{$FR.subtitle}
+
+$FR.text
+
+\end{frame}
+#end
+
+#if ($FR.type == "PLAIN")
+\begin{frame}[plain]
+
+$FR.text
+
+\end{frame}
+#end
+
+#if ($FR.type == "FIGURE")
+\begin{frame}
+\frametitle{$FR.title}
+\framesubtitle{$FR.subtitle}
+
+\begin{figure}[h]
+\begin{center}
+\includegraphics[width=0.95\linewidth,height=0.85\textheight,keepaspectratio]{$FR.text}
+\end{center}
+\end{figure}
+\end{frame}
+#end
+
+#if ($FR.type == "LISTING")
+\begin{frame}[fragile]
+\frametitle{$FR.title}
+\framesubtitle{$FR.subtitle}
+
+{\small
+\begin{verbatim}
+$FR.text
+\end{verbatim}
+}
+
+\end{frame}
+#end
+
+#end
+
+\end{document}
