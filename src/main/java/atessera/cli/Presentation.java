@@ -60,10 +60,10 @@ final class Presentation
     {
         this.args = args;
         final var templ = new HashMap<String, List<String>>();
-        templ.put("presentation.vm", readJavaResource(getClass(), requireNonNullElse(args.templ, "dark-neon") + "-presentation.vm"));
-        templ.put("metapost.vm", readJavaResource(getClass(), requireNonNullElse(args.templ, "dark-neon") + "-metapost.vm"));
-        templ.put("gnuplot.vm", readJavaResource(getClass(), requireNonNullElse(args.templ, "dark-neon") + "-gnuplot.vm"));
-        templ.put("plantuml.vm", readJavaResource(getClass(), requireNonNullElse(args.templ, "dark-neon") + "-plantuml.vm"));
+        templ.put("presentation.vm", readJavaResource(getClass(), requireNonNullElse(args.templ, "pres") + "-main.vm"));
+        templ.put("metapost.vm", readJavaResource(getClass(), requireNonNullElse(args.templ, "pres") + "-metapost.vm"));
+        templ.put("gnuplot.vm", readJavaResource(getClass(), requireNonNullElse(args.templ, "pres") + "-gnuplot.vm"));
+        templ.put("plantuml.vm", readJavaResource(getClass(), requireNonNullElse(args.templ, "pres") + "-plantuml.vm"));
         this.engineFactory = new EngineFactory(templ);
         // Preparing the final frame if needed.
         if (args.finalFrame != null)
@@ -198,7 +198,7 @@ final class Presentation
      */
     void processFile(Path f, Path outDir) throws IOException
     {
-        log.trace("Processing {}", f.toString());
+        log.info("Processing {}", f.toString());
         final var text = readTextFile(f);
         // Processing the final frame.
         final List<String> finalFrame;

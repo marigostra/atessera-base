@@ -8,6 +8,7 @@ import java.util.regex.*;
 
 import atessera.json.*;
 
+import static java.util.Objects.*;
 import static atessera.json.PresentationContent.*;
 
 /**
@@ -95,9 +96,13 @@ public final class PresentationParser extends TextStateParser<PresentationConten
 {
     // ---- Regex patterns ----
 
+            /** Matches a global OUTPUT header*/
+    static final Pattern PAT_HEADER_OUTPUT = Pattern.compile(
+	"^\\s*OUTPUT\\s+(.*)\\s*$");
+
     /** Matches a global TITLE header: TITLE, two-letter language code, and title text. */
     static final Pattern PAT_HEADER_TITLE = Pattern.compile(
-	"^\\s*TITLE\\s+([A-Z]{2})\\s+(.*)\\s*$");
+	"^\\s*TITLE\\s+([A-Z]{2})\\s*(.*)\\s*$");
 
     /** Matches a global SUBTITLE header. */
     static final Pattern PAT_HEADER_SUBTITLE = Pattern.compile(
@@ -106,6 +111,10 @@ public final class PresentationParser extends TextStateParser<PresentationConten
     /** Matches a global AUTHORS header. */
     static final Pattern PAT_HEADER_AUTHORS = Pattern.compile(
 	"^\\s*AUTHORS\\s+(.*)\\s*$");
+
+        /** Matches a global AUTHORS header. */
+    static final Pattern PAT_HEADER_INSTITUTE = Pattern.compile(
+	"^\\s*INSTITUTE\\s+(.*)\\s*$");
 
     /** Matches a global DATE header. */
     static final Pattern PAT_HEADER_DATE = Pattern.compile(
@@ -171,6 +180,15 @@ public final class PresentationParser extends TextStateParser<PresentationConten
 	abstract void apply(Matcher m, PresentationContent pres);
     }
 
+        static final class OutputHeader extends AbstractHeaderLine
+    {
+	OutputHeader() { super(PAT_HEADER_OUTPUT); }
+	@Override void apply(Matcher m, PresentationContent pres)
+	{
+	    pres.setOutput(m.group(1));
+	}
+    }
+
     static final class TitleHeader extends AbstractHeaderLine
     {
 	TitleHeader() { super(PAT_HEADER_TITLE); }
@@ -195,6 +213,15 @@ public final class PresentationParser extends TextStateParser<PresentationConten
 	@Override void apply(Matcher m, PresentationContent pres)
 	{
 	    pres.setAuthors(m.group(1));
+	}
+    }
+
+        static final class InstituteHeader extends AbstractHeaderLine
+    {
+	InstituteHeader() { super(PAT_HEADER_INSTITUTE); }
+	@Override void apply(Matcher m, PresentationContent pres)
+	{
+	    pres.setInstitute(m.group(1));
 	}
     }
 
@@ -402,9 +429,12 @@ public final class PresentationParser extends TextStateParser<PresentationConten
     {
 	super(new PresentationContent(),
 	      new InitialState(),
-	      List.of(new TitleHeader(),
+	      List.of(
+		      new OutputHeader(),
+		      new TitleHeader(),
 		      new SubtitleHeader(),
 		      new AuthorsHeader(),
+		      		      new InstituteHeader(),
 		      new DateHeader(),
 		      new ThemeHeader()),
 	      List.of(new FrameBeginMatcher(),

@@ -8,6 +8,7 @@ import lombok.*;
 
 @Data
 @AllArgsConstructor
+@EqualsAndHashCode(callSuper=false)
 public final class HeadingNote extends CustomBlock
 {
     public enum Type {CENTER, LEVEL1, LEVEL2, LEVEL3, NEW_PAGE};
