@@ -83,108 +83,95 @@ public final class Args
     /**
      * Parameters for the {@code pres} subcommand.
      */
-    @Parameters(
-        commandNames = { "pres" },
-        commandDescription = "Compile a presentation")
+        @Parameters(
+	commandNames = { "pres" },
+	commandDescription = "Compile a presentation")
     static final class Presentation
     {
-        /** The output directory. */
-        @Parameter(
-            names = { "--out", "-o" },
-            description = "The output directory",
-            arity = 1,
-            required = false)
-        String outDir;
+	@Parameter(
+	    names = { "--out", "-o" },
+	    description = "The output directory",
+	    arity = 1,
+	    required = false)
+	String outDir;
 
-        /** Whether to save the generated LaTeX source and corresponding PDFs. */
-        @Parameter(
-            names = { "--generated", "-g" },
-            description = "Save the generated latex source and corresponding PDFs",
-            arity = 1,
-            required = false)
-        boolean saveLatex;
+		@Parameter(
+	    names = { "--generated", "-g" },
+	    description = "Save the generated latex source and corresponding PDFs",
+	    arity = 1,
+	    required = false)
+	boolean saveLatex;
 
-        /** The file with the final frame. */
-        @Parameter(
-            names = { "--final", "-f" },
-            description = "The file with the final frame",
-            arity = 1,
-            required = false)
-        String finalFrame;
 
-        /**
-         * The name of the file with the local final frame
-         * (checked in the directory of the presentation).
-         */
-        @Parameter(
-            names = { "--local-final", "-l" },
-            description = "The name of the file with the local final frame (checked in the directory of the presentation)",
-            arity = 1,
-            required = false)
-        String localFinalFrame;
+	@Parameter(
+	    names = { "--final", "-f" },
+	    description = "The file with the final frame",
+	    arity = 1,
+	    required = false)
+	String finalFrame;
+    
+		@Parameter(
+	    names = { "--local-final", "-l" },
+	    description = "The name of the file with the local final frame (checked in the directory of the presentation)",
+	    arity = 1,
+	    required = false)
+	String localFinalFrame;
 
-        /** Images to precompile for availability in all presentations. */
-        @Parameter(
-            names = { "--include-image", "-i" },
-            description = "Precompile the image to make it available for all presentations",
-            variableArity = true,
-            required = false)
-        List<String> includeImages;
+		@Parameter(
+	    names = { "--include-image", "-i" },
+	    description = "Precompile the image to make it available for all presentations",
+	    variableArity = true,
+	    required = false)
+	List<String> includeImages;
 
-        /** Additional directories to search for images. */
-        @Parameter(
-            names = { "--images-dir", "-d" },
-            description = "Include the directory to the list of search path for images",
-            variableArity = true,
-            required = false)
-        List<String> imagesDirs;
+			@Parameter(
+	    names = { "--images-dir", "-d" },
+	    description = "Include the directory to the list of search path for images",
+	    variableArity = true,
+	    required = false)
+	List<String> imagesDirs;
 
-        /** The template to use. */
-        @Parameter(
-            names = { "--templ", "-t" },
-            description = "Use the given template",
-            arity = 1,
-            required = false)
-        String templ;
 
-        /** The footline text. */
-        @Parameter(
-            names = { "--footline", "-F" },
-            description = "Set the footline text",
-            arity = 1,
-            required = false)
-        String footline;
+	@Parameter(
+	    names = { "--templ", "-t" },
+	    description = "Use the given template",
+	    arity = 1,
+	    required = false)
+	String templ;
 
-        /** The default author name. */
-        @Parameter(
-            names = { "--default-author", "-A" },
-            description = "Set the default author name",
-            arity = 1,
-            required = false)
-        String defaultAuthors;
+		@Parameter(
+	    names = { "--footline", "-F" },
+	    description = "Set the footline text",
+	    arity = 1,
+	    required = false)
+	String footline;
 
-        /** The default institute name. */
-        @Parameter(
-            names = { "--default-institute", "-I" },
-            description = "Set the default institute name",
-            arity = 1,
-            required = false)
-        String defaultInstitute;
+			@Parameter(
+	    names = { "--default-author", "-A" },
+	    description = "Set the default author name",
+	    arity = 1,
+	    required = false)
+	String defaultAuthors;
 
-        /** The regexp to scan files for compilation. */
-        @Parameter(
-            names = { "--scan", "-s" },
-            description = "Search the files containing the given regexp to compile",
-            arity = 1,
-            required = false)
-        String scan;
+				@Parameter(
+	    names = { "--default-institute", "-I" },
+	    description = "Set the default institute name",
+	    arity = 1,
+	    required = false)
+	String defaultInstitute;
 
-        /** The list of input files. */
-        @Parameter(
-            description = "FILE1 []FILE2 [...]",
-            variableArity = true,
-            required = true)
-        List<String> files;
+		@Parameter(
+	    names = { "--scan", "-s" },
+	    description = "Search the files containing the given regexp to compile",
+	    arity = 1,
+	    required = false)
+	String scan;
+
+	@Parameter(
+	    description = "FILE1 []FILE2 [...]",
+	    variableArity = true,
+	    required = true)
+	List<String> files;
     }
 
     /** Whether to print the help screen and exit. */
