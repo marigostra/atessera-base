@@ -107,15 +107,13 @@ public final class PublicationTemplate extends Base
     /**
      * Sets the bibliography entries.
      *
-     * @param biblio a list of key-value pairs where keys are citation keys
-     *               and values are the formatted bibliography text; must
+     * @param biblio a list of values which are the formatted bibliography text; must
      *               not be {@code null}
      * @return this template (for fluent chaining)
      */
-public PublicationTemplate setBiblio(List<Map.Entry<String, String>> biblio)
+public PublicationTemplate setBiblio(List<String> biblio)
     {
 	context.put("BIBLIO", biblio.stream()
-		    .map(e ->  e.getValue() + "\n")
 		    .collect(joining("\n")));
 	return this;
     }
