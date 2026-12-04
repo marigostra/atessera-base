@@ -16,7 +16,7 @@ public final class TempDir implements AutoCloseable
     public TempDir()
     {
 	try {
-	    path = createTempDirectory(Paths.get("/x"), ".atessera-");
+	    path = createTempDirectory(Paths.get("/tmp"), ".atessera-");
 	}
 	catch(IOException ex)
 	{
