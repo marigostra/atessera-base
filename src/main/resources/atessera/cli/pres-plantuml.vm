@@ -8,6 +8,36 @@ skinparam sequenceMessageAlign center
 skinparam noteTextAlignment center
 skinparam shadowing false
 
+<style>
+  root {
+  BackgroundColor #FBF9F5
+  FontColor #191919
+  LineColor #393939
+  LineThickness 2
+}
+
+element {
+  BackgroundColor #E8F0FA
+  LineColor #3268A8
+  FontColor #191919
+  Shadowing 0
+  RoundCorner 10
+}
+
+arrow {
+  LineColor #393939
+  LineThickness 2
+  FontColor #191919
+}
+
+group {
+  BackgroundColor #E8F3EB
+  LineColor #337A59
+  Shadowing 0
+  RoundCorner 10
+}
+</style>
+
 $TEXT
 
 @enduml
