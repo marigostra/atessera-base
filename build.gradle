@@ -46,3 +46,27 @@ tasks.named('javadoc') {
         stylesheetFile = file('javadoc.css')
     }
 }
+
+tasks.withType(Test).configureEach {
+    afterTest { descriptor, result ->
+        if (result.resultType == TestResult.ResultType.FAILURE)
+        {
+            String testName = descriptor.displayName ?: "${descriptor.className}.${descriptor.name}"
+            logger.error("FAILED TEST: ${testName}")
+            Throwable exception = result.exception
+            if (exception != null)
+            {
+                logger.error("${exception.class.simpleName}: ${exception.message}")
+                StackTraceElement testFrame = exception.stackTrace.find
+                {
+                    it.className?.startsWith('atessera')
+                }
+                if (testFrame != null)
+                {
+                    logger.error("  at ${testFrame}")
+                }
+            }
+        }
+    }
+}
+

@@ -184,7 +184,7 @@ public class TextStateParser<M>
 	    if (parsingHeaders)
 	    {
 		final var l = line.trim();
-		if (l.isEmpty())
+		if (l.isEmpty()  || l.charAt(0) == '#')
 		    continue;
 		var parsed = false;
 		for(final var h: headerLines)
