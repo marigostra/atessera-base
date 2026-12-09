@@ -1,0 +1,653 @@
+// SPDX-License-Identifier: BUSL-1.1
+// Copyright 2024-2026 Michael Pozhidaev <msp@luwrain.org>
+
+package atessera.markup;
+
+import java.util.*;
+import java.util.regex.*;
+
+import atessera.json.*;
+
+import static java.util.Objects.*;
+import static atessera.json.PublicationContent.*;
+
+/**
+ * Parses Alpha Tessera publication files into {@link PublicationContent}.
+ * <p>
+ * A publication file consists of optional global headers followed by a
+ * sequence of sections. Each section is delimited by {@code SECTION BEGIN}
+ * and {@code SECTION END} markers and may contain optional metadata lines
+ * followed by source content.
+ *
+ * <h2>File format example</h2>
+ * <pre>{@code
+ * TYPE PAPER
+ * OUTPUT paper.pdf
+ * TITLE My Publication
+ * SUBTITLE An Optional Subtitle
+ * AUTHORS John Doe, Jane Roe
+ * DATE 2025-01-15
+ * LOCATION Tomsk
+ *
+ * SECTION BEGIN MARKDOWN
+ * ID introduction
+ * LABEL sec:intro
+ * ## Introduction
+ * This is the section body.
+ * SECTION END
+ *
+ * SECTION BEGIN LATEX
+ * LABEL sec:latex
+ * \section{Introduction}
+ * \begin{itemize}
+ *   \item Point one
+ * \end{itemize}
+ * SECTION END
+ * }</pre>
+ *
+ * <h3>Global headers</h3>
+ * Global headers must appear before the first {@code SECTION BEGIN} line.
+ * Each header occupies a single line and starts with a keyword:
+ * <ul>
+ *   <li>{@code TYPE <type>} — publication type; one of the
+ *       {@link PublicationContent.Type} enum names (e.g. {@code PAPER},
+ *       {@code BOOK})</li>
+ *   <li>{@code OUTPUT <file>} — output file name</li>
+ *   <li>{@code TITLE <text>} — publication title</li>
+ *   <li>{@code SUBTITLE <text>} — publication subtitle</li>
+ *   <li>{@code AUTHORS <text>} — authors string</li>
+ *   <li>{@code DATE <text>} — publication date</li>
+ *   <li>{@code LOCATION <text>} — publication location</li>
+ *   <li>{@code PUBLISHED <text>} — where or how the work was published</li>
+ *   <li>{@code ORG <text>} — organization associated with the publication</li>
+ *   <li>{@code KEYWORDS <text>} — indexing keywords</li>
+ *   <li>{@code ISBN <text>}, {@code COPYRIGHT <text>}, {@code UDK <text>},
+ *       {@code BBK <text>} — publication metadata</li>
+ *   <li>{@code BOOK-TYPE <text>} — book binding or format</li>
+ *   <li>{@code TITLE-PAGE-TOP-NOTE <text>} and
+ *       {@code TITLE-PAGE-BOTTOM-NOTE <text>} — title page notes</li>
+ * </ul>
+ * All global headers are optional. Empty lines between headers are ignored.
+ *
+ * <h3>Section syntax</h3>
+ * Each section starts with {@code SECTION BEGIN [type]} and ends with
+ * {@code SECTION END}. The optional {@code type} is a case-insensitive name
+ * matching one of the {@link SectionType} enum constants (e.g.
+ * {@code MARKDOWN}, {@code LATEX}, {@code EQUATION}, {@code TABLE},
+ * {@code LISTING}, {@code METAPOST}, {@code GNUPLOT}, {@code PLANTUML},
+ * {@code GRAPHVIZ_DOT}, etc.). If the type is omitted or unrecognised,
+ * {@link SectionType#MARKDOWN MARKDOWN} is used by default.
+ * <p>
+ * Within a section, optional metadata lines may appear before any source
+ * content. Metadata lines are recognised by their keyword prefix:
+ * <ul>
+ *   <li>{@code ID <text>} — section identifier used for cross-referencing</li>
+ *   <li>{@code LABEL <text>} — LaTeX label for the section</li>
+ *   <li>{@code LISTING_LANG <text>} — programming language for listing sections</li>
+ *   <li>{@code CAPTION <text>} — caption text for the section</li>
+ * </ul>
+ * The first line inside a section that does not match any metadata keyword
+ * ends the metadata section. That line and all subsequent lines until
+ * {@code SECTION END} form the section's source content. Empty lines before
+ * the first metadata or source line are skipped.
+ *
+ * <h3>Usage</h3>
+ * <pre>{@code
+ * var content = PublicationParser.parsePublication(lines);
+ * }</pre>
+ *
+ * @see PublicationContent
+ * @see PublicationContent.Section
+ * @see SectionType
+ */
+public final class PublicationParser extends TextStateParser<PublicationContent>
+{
+    // ---- Regex patterns ----
+
+    /** Matches a global TYPE header. */
+    static final Pattern PAT_HEADER_TYPE = Pattern.compile(
+	"^\\s*TYPE\\s+(.*)\\s*$");
+
+    /** Matches a global OUTPUT header. */
+    static final Pattern PAT_HEADER_OUTPUT = Pattern.compile(
+	"^\\s*OUTPUT\\s+(.*)\\s*$");
+
+    /** Matches a global TITLE header. */
+    static final Pattern PAT_HEADER_TITLE = Pattern.compile(
+	"^\\s*TITLE\\s+(.*)\\s*$");
+
+    /** Matches a global SUBTITLE header. */
+    static final Pattern PAT_HEADER_SUBTITLE = Pattern.compile(
+	"^\\s*SUBTITLE\\s+(.*)\\s*$");
+
+    /** Matches a global AUTHORS header. */
+    static final Pattern PAT_HEADER_AUTHORS = Pattern.compile(
+	"^\\s*AUTHORS\\s+(.*)\\s*$");
+
+    /** Matches a global DATE header. */
+    static final Pattern PAT_HEADER_DATE = Pattern.compile(
+	"^\\s*DATE\\s+(.*)\\s*$");
+
+    /** Matches a global LOCATION header. */
+    static final Pattern PAT_HEADER_LOCATION = Pattern.compile(
+	"^\\s*LOCATION\\s+(.*)\\s*$");
+
+    /** Matches a global PUBLISHED header. */
+    static final Pattern PAT_HEADER_PUBLISHED = Pattern.compile(
+	"^\\s*PUBLISHED\\s+(.*)\\s*$");
+
+    /** Matches a global ORG header. */
+    static final Pattern PAT_HEADER_ORG = Pattern.compile(
+	"^\\s*ORG\\s+(.*)\\s*$");
+
+    /** Matches a global KEYWORDS header. */
+    static final Pattern PAT_HEADER_KEYWORDS = Pattern.compile(
+	"^\\s*KEYWORDS\\s+(.*)\\s*$");
+
+    /** Matches a global ISBN header. */
+    static final Pattern PAT_HEADER_ISBN = Pattern.compile(
+	"^\\s*ISBN\\s+(.*)\\s*$");
+
+    /** Matches a global COPYRIGHT header. */
+    static final Pattern PAT_HEADER_COPYRIGHT = Pattern.compile(
+	"^\\s*COPYRIGHT\\s+(.*)\\s*$");
+
+    /** Matches a global UDK header. */
+    static final Pattern PAT_HEADER_UDK = Pattern.compile(
+	"^\\s*UDK\\s+(.*)\\s*$");
+
+    /** Matches a global BBK header. */
+    static final Pattern PAT_HEADER_BBK = Pattern.compile(
+	"^\\s*BBK\\s+(.*)\\s*$");
+
+    /** Matches a global BOOK-TYPE header. */
+    static final Pattern PAT_HEADER_BOOK_TYPE = Pattern.compile(
+	"^\\s*BOOK-TYPE\\s+(.*)\\s*$");
+
+    /** Matches a global TITLE-PAGE-TOP-NOTE header. */
+    static final Pattern PAT_HEADER_TITLE_PAGE_TOP_NOTE = Pattern.compile(
+	"^\\s*TITLE-PAGE-TOP-NOTE\\s+(.*)\\s*$");
+
+    /** Matches a global TITLE-PAGE-BOTTOM-NOTE header. */
+    static final Pattern PAT_HEADER_TITLE_PAGE_BOTTOM_NOTE = Pattern.compile(
+	"^\\s*TITLE-PAGE-BOTTOM-NOTE\\s+(.*)\\s*$");
+
+    /** Matches {@code SECTION BEGIN [type]}. Group 2 captures the optional section type. */
+    static final Pattern PAT_SECTION_BEGIN = Pattern.compile(
+	"^\\s*SECTION\\s+BEGIN(\\s+([A-Za-z_][A-Za-z0-9_]*))?\\s*$");
+
+    /** Matches {@code SECTION END}. */
+    static final Pattern PAT_SECTION_END = Pattern.compile(
+	"^\\s*SECTION\\s+END\\s*$");
+
+    /** Matches a section-level ID metadata line. */
+    static final Pattern PAT_META_ID = Pattern.compile(
+	"^\\s*ID\\s+(.*)\\s*$");
+
+    /** Matches a section-level LABEL metadata line. */
+    static final Pattern PAT_META_LABEL = Pattern.compile(
+	"^\\s*LABEL\\s+(.*)\\s*$");
+
+    /** Matches a LISTING_LANG metadata line. */
+    static final Pattern PAT_META_LISTING_LANG = Pattern.compile(
+	"^\\s*LISTING_LANG\\s+(.*)\\s*$");
+
+    /** Matches a CAPTION metadata line. */
+    static final Pattern PAT_META_CAPTION = Pattern.compile(
+	"^\\s*CAPTION\\s+(.*)\\s*$");
+
+    // ---- Header matchers ----
+
+    /**
+     * Matches a line as a global header entry during the headers phase.
+     * <p>
+     * Each implementation checks whether the given trimmed line starts with
+     * a specific keyword and, if so, updates the corresponding field in
+     * {@link PublicationContent}.
+     */
+    static abstract class AbstractHeaderLine implements HeaderLine<PublicationContent>
+    {
+	final Pattern pattern;
+
+	AbstractHeaderLine(Pattern pattern)
+	{
+	    this.pattern = pattern;
+	}
+
+	@Override public final boolean parse(String line, PublicationContent publ)
+	{
+	    final var m = pattern.matcher(line);
+	    if (m.matches())
+	    {
+		apply(m, publ);
+		return true;
+	    }
+	    return false;
+	}
+
+	abstract void apply(Matcher m, PublicationContent publ);
+    }
+
+    static final class TypeHeader extends AbstractHeaderLine
+    {
+	TypeHeader() { super(PAT_HEADER_TYPE); }
+	@Override void apply(Matcher m, PublicationContent publ)
+	{
+	    publ.setType(resolveType(m.group(1)));
+	}
+    }
+
+    static final class OutputHeader extends AbstractHeaderLine
+    {
+	OutputHeader() { super(PAT_HEADER_OUTPUT); }
+	@Override void apply(Matcher m, PublicationContent publ)
+	{
+	    publ.setOutFile(m.group(1));
+	}
+    }
+
+    static final class TitleHeader extends AbstractHeaderLine
+    {
+	TitleHeader() { super(PAT_HEADER_TITLE); }
+	@Override void apply(Matcher m, PublicationContent publ)
+	{
+	    publ.setTitle(m.group(1));
+	}
+    }
+
+    static final class SubtitleHeader extends AbstractHeaderLine
+    {
+	SubtitleHeader() { super(PAT_HEADER_SUBTITLE); }
+	@Override void apply(Matcher m, PublicationContent publ)
+	{
+	    publ.setSubtitle(m.group(1));
+	}
+    }
+
+    static final class AuthorsHeader extends AbstractHeaderLine
+    {
+	AuthorsHeader() { super(PAT_HEADER_AUTHORS); }
+	@Override void apply(Matcher m, PublicationContent publ)
+	{
+	    publ.setAuthors(m.group(1));
+	}
+    }
+
+    static final class DateHeader extends AbstractHeaderLine
+    {
+	DateHeader() { super(PAT_HEADER_DATE); }
+	@Override void apply(Matcher m, PublicationContent publ)
+	{
+	    publ.setDate(m.group(1));
+	}
+    }
+
+    static final class LocationHeader extends AbstractHeaderLine
+    {
+	LocationHeader() { super(PAT_HEADER_LOCATION); }
+	@Override void apply(Matcher m, PublicationContent publ)
+	{
+	    publ.setLocation(m.group(1));
+	}
+    }
+
+    static final class PublishedHeader extends AbstractHeaderLine
+    {
+	PublishedHeader() { super(PAT_HEADER_PUBLISHED); }
+	@Override void apply(Matcher m, PublicationContent publ)
+	{
+	    publ.setPublished(m.group(1));
+	}
+    }
+
+    static final class OrgHeader extends AbstractHeaderLine
+    {
+	OrgHeader() { super(PAT_HEADER_ORG); }
+	@Override void apply(Matcher m, PublicationContent publ)
+	{
+	    publ.setOrg(m.group(1));
+	}
+    }
+
+    static final class KeywordsHeader extends AbstractHeaderLine
+    {
+	KeywordsHeader() { super(PAT_HEADER_KEYWORDS); }
+	@Override void apply(Matcher m, PublicationContent publ)
+	{
+	    publ.setKeywords(m.group(1));
+	}
+    }
+
+    static final class IsbnHeader extends AbstractHeaderLine
+    {
+	IsbnHeader() { super(PAT_HEADER_ISBN); }
+	@Override void apply(Matcher m, PublicationContent publ)
+	{
+	    publ.setIsbn(m.group(1));
+	}
+    }
+
+    static final class CopyrightHeader extends AbstractHeaderLine
+    {
+	CopyrightHeader() { super(PAT_HEADER_COPYRIGHT); }
+	@Override void apply(Matcher m, PublicationContent publ)
+	{
+	    publ.setCopyright(m.group(1));
+	}
+    }
+
+    static final class UdkHeader extends AbstractHeaderLine
+    {
+	UdkHeader() { super(PAT_HEADER_UDK); }
+	@Override void apply(Matcher m, PublicationContent publ)
+	{
+	    publ.setUdk(m.group(1));
+	}
+    }
+
+    static final class BbkHeader extends AbstractHeaderLine
+    {
+	BbkHeader() { super(PAT_HEADER_BBK); }
+	@Override void apply(Matcher m, PublicationContent publ)
+	{
+	    publ.setBbk(m.group(1));
+	}
+    }
+
+    static final class BookTypeHeader extends AbstractHeaderLine
+    {
+	BookTypeHeader() { super(PAT_HEADER_BOOK_TYPE); }
+	@Override void apply(Matcher m, PublicationContent publ)
+	{
+	    publ.setBookType(m.group(1));
+	}
+    }
+
+    static final class TitlePageTopNoteHeader extends AbstractHeaderLine
+    {
+	TitlePageTopNoteHeader() { super(PAT_HEADER_TITLE_PAGE_TOP_NOTE); }
+	@Override void apply(Matcher m, PublicationContent publ)
+	{
+	    publ.setTitlePageTopNote(m.group(1));
+	}
+    }
+
+    static final class TitlePageBottomNoteHeader extends AbstractHeaderLine
+    {
+	TitlePageBottomNoteHeader() { super(PAT_HEADER_TITLE_PAGE_BOTTOM_NOTE); }
+	@Override void apply(Matcher m, PublicationContent publ)
+	{
+	    publ.setTitlePageBottomNote(m.group(1));
+	}
+    }
+
+    // ---- States ----
+
+    /**
+     * The state used when the parser is not currently inside any section.
+     * <p>
+     * This state ignores all lines (they are whitespace or text between
+     * sections). Its {@link #commit} is a no-op.
+     */
+    static final class InitialState implements State<PublicationContent>
+    {
+	@Override public void onLine(String line, PublicationContent publ)
+	{
+	    // Ignore text outside sections
+	}
+
+	@Override public void commit(PublicationContent publ)
+	{
+	    // Nothing to commit
+	}
+    }
+
+    /**
+     * The state that accumulates a single section.
+     * <p>
+     * A section begins when {@code SECTION BEGIN} is encountered and ends at
+     * {@code SECTION END}. Within the section, optional metadata lines
+     * ({@code ID}, {@code LABEL}, {@code LISTING_LANG}, {@code CAPTION})
+     * are parsed first. The first line that does not match any metadata
+     * keyword starts the source section. All subsequent lines (including
+     * that first non-metadata line) are collected as source content.
+     * <p>
+     * When {@link #commit} is called, the accumulated data is wrapped into
+     * a {@link Section} and appended to the publication's section list.
+     */
+    static final class SectionState implements State<PublicationContent>
+    {
+	final SectionType sectionType;
+	String sectionId;
+	String sectionLabel;
+	String sectionListingLang;
+	String sectionCaption;
+	final List<String> sourceLines = new ArrayList<>();
+	boolean inMetadata = true;
+	boolean seenAnyNonEmpty = false;
+
+	SectionState(SectionType sectionType)
+	{
+	    this.sectionType = sectionType;
+	}
+
+	@Override public void onLine(String line, PublicationContent publ)
+	{
+	    if (!inMetadata)
+	    {
+		sourceLines.add(line);
+		return;
+	    }
+	    final var trimmed = line.trim();
+	    if (trimmed.isEmpty())
+	    {
+		// In metadata phase, skip empty lines before any content
+		if (!seenAnyNonEmpty)
+		    return;
+		// After we've seen metadata, an empty line starts source
+		inMetadata = false;
+		sourceLines.add(line);
+		return;
+	    }
+
+	    seenAnyNonEmpty = true;
+
+	    var m = PAT_META_ID.matcher(trimmed);
+	    if (m.matches())
+	    {
+		sectionId = m.group(1);
+		return;
+	    }
+
+	    m = PAT_META_LABEL.matcher(trimmed);
+	    if (m.matches())
+	    {
+		sectionLabel = m.group(1);
+		return;
+	    }
+
+	    m = PAT_META_LISTING_LANG.matcher(trimmed);
+	    if (m.matches())
+	    {
+		sectionListingLang = m.group(1);
+		return;
+	    }
+
+	    m = PAT_META_CAPTION.matcher(trimmed);
+	    if (m.matches())
+	    {
+		sectionCaption = m.group(1);
+		return;
+	    }
+
+	    // First non-metadata, non-empty line: switch to source mode
+	    inMetadata = false;
+	    sourceLines.add(line);
+	}
+
+	@Override public void commit(PublicationContent publ)
+	{
+	    final var section = new Section(sectionType, sectionId, sectionLabel,
+		sectionListingLang, List.copyOf(sourceLines), null,
+		sectionCaption == null?null:List.of(sectionCaption));
+	    var sections = publ.getSections();
+	    if (sections == null)
+	    {
+		sections = new ArrayList<>();
+		publ.setSections(sections);
+	    }
+	    sections.add(section);
+	}
+    }
+
+    // ---- State-boundary matchers ----
+
+    /**
+     * Detects {@code SECTION BEGIN [type]} and creates a new {@link SectionState}.
+     * <p>
+     * The section type string is resolved case-insensitively against
+     * {@link SectionType} enum names. If the type is missing or does not
+     * match any known type, {@link SectionType#MARKDOWN} is used.
+     */
+    static final class SectionBeginMatcher implements NewStateLine<PublicationContent>
+    {
+	@Override public State<PublicationContent> parse(String line,
+		State<PublicationContent> currentState, PublicationContent publ)
+	{
+	    final var m = PAT_SECTION_BEGIN.matcher(line);
+	    if (!m.matches())
+		return null;
+
+	    final var typeStr = m.group(2);
+	    final var sectionType = resolveSectionType(typeStr);
+	    return new SectionState(sectionType);
+	}
+    }
+
+    /**
+     * Detects {@code SECTION END} and returns the initial state, effectively
+     * closing the current section.
+     * <p>
+     * The parser will call {@link State#commit} on the current
+     * {@link SectionState} before switching, which adds the completed
+     * section to the model.
+     */
+    static final class SectionEndMatcher implements NewStateLine<PublicationContent>
+    {
+	@Override public State<PublicationContent> parse(String line,
+		State<PublicationContent> currentState, PublicationContent publ)
+	{
+	    if (PAT_SECTION_END.matcher(line).matches())
+		return new InitialState();
+	    return null;
+	}
+    }
+
+    // ---- Constructor ----
+
+    /**
+     * Creates a new publication parser with all header and state-boundary
+     * matchers configured.
+     */
+    public PublicationParser()
+    {
+	super(new PublicationContent(),
+	      new InitialState(),
+	      List.of(
+		      new TypeHeader(),
+		      new OutputHeader(),
+		      new TitleHeader(),
+		      new SubtitleHeader(),
+		      new AuthorsHeader(),
+		      new DateHeader(),
+		      new LocationHeader(),
+		      new PublishedHeader(),
+		      new OrgHeader(),
+		      new KeywordsHeader(),
+		      new IsbnHeader(),
+		      new CopyrightHeader(),
+		      new UdkHeader(),
+		      new BbkHeader(),
+		      new BookTypeHeader(),
+		      new TitlePageTopNoteHeader(),
+		      new TitlePageBottomNoteHeader()),
+	      List.of(new SectionBeginMatcher(),
+		      new SectionEndMatcher()));
+    }
+
+    // ---- Public API ----
+
+    /**
+     * Returns the parsed {@link PublicationContent} model.
+     * <p>
+     * This method should be called after {@link #parse} to retrieve the
+     * result. The returned model is the same instance that was passed to
+     * the constructor and mutated during parsing.
+     *
+     * @return the populated publication content, never {@code null}
+     */
+    public PublicationContent getResult()
+    {
+	return model;
+    }
+
+    /**
+     * Convenience method that parses a list of lines and returns the
+     * populated {@link PublicationContent}.
+     *
+     * @param lines the lines of a publication file to parse,
+     *              must not be {@code null}
+     * @return the parsed publication content, never {@code null}
+     * @throws NullPointerException if {@code lines} is {@code null}
+     */
+    static public PublicationContent parsePublication(List<String> lines)
+    {
+	final var parser = new PublicationParser();
+	parser.parse(lines);
+	return parser.getResult();
+    }
+
+    /**
+     * Resolves a case-insensitive publication type string.
+     *
+     * @param typeStr the type string, may be {@code null} or empty
+     * @return the resolved {@link PublicationContent.Type}, or {@code null}
+     *         if the string is empty or unrecognised
+     */
+    static PublicationContent.Type resolveType(String typeStr)
+    {
+	if (typeStr == null || typeStr.isEmpty())
+	    return null;
+	try
+	{
+	    return PublicationContent.Type.valueOf(typeStr.toUpperCase());
+	}
+	catch (IllegalArgumentException e)
+	{
+	    return null;
+	}
+    }
+
+    /**
+     * Resolves a case-insensitive section type string.
+     *
+     * @param typeStr the type string, may be {@code null} or empty
+     * @return the resolved {@link SectionType}; defaults to
+     *         {@link SectionType#MARKDOWN} if the string is empty or
+     *         unrecognised
+     */
+    static SectionType resolveSectionType(String typeStr)
+    {
+	if (typeStr == null || typeStr.isEmpty())
+	    return SectionType.MARKDOWN;
+	try
+	{
+	    return SectionType.valueOf(typeStr.toUpperCase());
+	}
+	catch (IllegalArgumentException e)
+	{
+	    return SectionType.MARKDOWN;
+	}
+    }
+}
+
