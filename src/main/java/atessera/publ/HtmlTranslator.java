@@ -92,20 +92,20 @@ import static atessera.util.IdStr.*;
  * @see HtmlTarget
  * @see TexTranslator
  */
-public final class HtmlTranslator implements AutoCloseable
+public class HtmlTranslator implements AutoCloseable
 {
     /** Length of generated HTML anchor identifiers. */
     static final int ID_LEN = 10;
 
     /** Underlying compiler for running external tools. */
-    private final Compiler compiler = new LocalCompiler();
+    protected atessera.comp.Compiler compiler = new LocalCompiler();
 
     /**
      * The HTML renderer used for the second pass. Overrides several
      * methods to inject resolved references, citation links, math
      * rendering, and auto-numbered headings.
      */
-    private final HtmlTarget markdown = new HtmlTarget(EnumSet.allOf(HtmlTarget .Features.class)){
+    protected final HtmlTarget markdown = new HtmlTarget(EnumSet.allOf(HtmlTarget .Features.class)){
 			    @Override public String escape(String text) { return super.escape(text).replaceAll("\u00A0", "&#160;");}
 	    @Override public String render(AdvImageDefinition image) { return "IMAGE"; }
 		@Override public String render(Reference ref) { return HtmlTranslator.this.getReference(ref); }
@@ -233,7 +233,7 @@ public final class HtmlTranslator implements AutoCloseable
      * @param s the PlantUML section; must not be {@code null}
      * @return the HTML lines for this section; never {@code null}
      */
-    private List<String> renderPlantUml(Section s)
+    protected List<String> renderPlantUml(Section s)
     {
 	final var result = new ArrayList<String>();
 	final var source = requireNonNullElse(s.getSource(), Collections.<String>emptyList());
@@ -274,7 +274,7 @@ public final class HtmlTranslator implements AutoCloseable
      * @param s the MetaPost section; must not be {@code null}
      * @return the HTML lines for this section; never {@code null}
      */
-    private List<String> renderMetapost(Section s)
+    protected List<String> renderMetapost(Section s)
     {
 	final var result = new ArrayList<String>();
 	final var label = s.getLabel();
@@ -306,7 +306,7 @@ public final class HtmlTranslator implements AutoCloseable
      * @param s the GNUPlot section; must not be {@code null}
      * @return the HTML lines for this section; never {@code null}
      */
-    private List<String> renderGnuPlot(Section s)
+    protected List<String> renderGnuPlot(Section s)
     {
 	final var result = new ArrayList<String>();
 	final var label = s.getLabel();
@@ -566,3 +566,4 @@ public final class HtmlTranslator implements AutoCloseable
     {
     }
 }
+
