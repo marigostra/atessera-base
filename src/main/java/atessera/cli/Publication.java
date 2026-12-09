@@ -51,6 +51,7 @@ final class Publication
 	if (args.outDir != null && !args.outDir.isEmpty())
 	    outDir = Paths.get(args.outDir); else
 	    outDir = Paths.get(".");
+	createDirectories(outDir);
 	final List<Path> files;
 	if (args.scan != null)
 	{
@@ -60,7 +61,7 @@ final class Publication
 		try (final var s = walk(Paths.get(f))) {
 		    files.addAll(s.filter(e -> {
 				final var n = e.getFileName().toString();
-				return (n.endsWith(".tex") || n.endsWith("*.tex")) && isAutoCollected(e, pat);
+				return (n.endsWith(".tex") || n.endsWith(".tex")) && isAutoCollected(e, pat);
 			    }).toList());
 		}
 	} else
@@ -169,7 +170,7 @@ res = comp.getOutput();
 		    }
 		    return res;
 				   }));
-	    log.info("Prepared {} image{s}, {} listing(s)", images.size(), listings.size());
+	    log.info("Prepared {} image(s), {} listing(s)", images.size(), listings.size());
 	    final var tr = new TexTranslator(engineFactory, c);
 	    final var mainSource = tr.translate();
 	    if (args.debugDir != null)
@@ -195,7 +196,8 @@ if (!res)
     log.error("Publication compilation failed: {}", comp.getLog().stream().collect(joining("\n")));
     throw  new IllegalStateException("Compilation failed");
 }
-	    final var outFile = outDir.resolve("out.pdf");
+	    final var outFileName = c.getOutFile() != null && !c.getOutFile().trim().isEmpty() ? c.getOutFile().trim() : "out.pdf";
+	    final var outFile = outDir.resolve(outFileName);
 	    log.info("Writing {}", outFile.toString());
 	    final var is = new ByteArrayInputStream(comp.getOutput());
 	    try (final var os = newOutputStream(outFile)) {
@@ -215,3 +217,4 @@ if (!res)
 	return false;
     }
 }
+
