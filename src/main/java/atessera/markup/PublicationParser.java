@@ -14,10 +14,10 @@ import static atessera.json.PublicationContent.*;
 /**
  * Parses Alpha Tessera publication files into {@link PublicationContent}.
  * <p>
- * A publication file consists of optional global headers followed by a
- * sequence of sections. Each section is delimited by {@code SECTION BEGIN}
- * and {@code SECTION END} markers and may contain optional metadata lines
- * followed by source content.
+ * A publication file consists of optional global headers followed by body
+ * content. The body is implicitly Markdown. Non-Markdown sections are
+ * inserted into this implicit Markdown stream as explicit blocks delimited
+ * by {@code SECTION BEGIN} and {@code SECTION END}.
  *
  * <h2>File format example</h2>
  * <pre>{@code
@@ -29,12 +29,7 @@ import static atessera.json.PublicationContent.*;
  * DATE 2025-01-15
  * LOCATION Tomsk
  *
- * SECTION BEGIN MARKDOWN
- * ID introduction
- * LABEL sec:intro
- * ## Introduction
- * This is the section body.
- * SECTION END
+ * Introductory Markdown text.
  *
  * SECTION BEGIN LATEX
  * LABEL sec:latex
@@ -43,11 +38,13 @@ import static atessera.json.PublicationContent.*;
  *   \item Point one
  * \end{itemize}
  * SECTION END
+ *
+ * More Markdown text.
  * }</pre>
  *
  * <h3>Global headers</h3>
- * Global headers must appear before the first {@code SECTION BEGIN} line.
- * Each header occupies a single line and starts with a keyword:
+ * Global headers must appear before the first body line and start with a
+ * keyword:
  * <ul>
  *   <li>{@code TYPE <type>} — publication type; one of the
  *       {@link PublicationContent.Type} enum names (e.g. {@code PAPER},
@@ -69,27 +66,46 @@ import static atessera.json.PublicationContent.*;
  * </ul>
  * All global headers are optional. Empty lines between headers are ignored.
  *
- * <h3>Section syntax</h3>
- * Each section starts with {@code SECTION BEGIN [type]} and ends with
- * {@code SECTION END}. The optional {@code type} is a case-insensitive name
- * matching one of the {@link SectionType} enum constants (e.g.
- * {@code MARKDOWN}, {@code LATEX}, {@code EQUATION}, {@code TABLE},
- * {@code LISTING}, {@code METAPOST}, {@code GNUPLOT}, {@code PLANTUML},
- * {@code GRAPHVIZ_DOT}, etc.). If the type is omitted or unrecognised,
- * {@link SectionType#MARKDOWN MARKDOWN} is used by default.
+ * <h3>Implicit Markdown sections</h3>
+ * After the global headers, the parser automatically starts an implicit
+ * Markdown section. All ordinary text lines are accumulated into the
+ * current implicit Markdown section. Implicit Markdown sections have no
+ * metadata section: the keywords {@code ID}, {@code LABEL},
+ * {@code LISTING_LANG}, and {@code CAPTION} are ordinary text inside them.
+ *
+ * <h3>Explicit non-Markdown sections</h3>
+ * A non-Markdown section starts with {@code SECTION BEGIN [type]} and ends
+ * with {@code SECTION END}. The optional {@code type} is a case-insensitive
+ * name matching one of the {@link SectionType} enum constants except
+ * {@link SectionType#MARKDOWN MARKDOWN} (e.g. {@code LATEX},
+ * {@code EQUATION}, {@code TABLE}, {@code LISTING}, {@code METAPOST},
+ * {@code GNUPLOT}, {@code PLANTUML}, {@code GRAPHVIZ_DOT}, etc.).
  * <p>
- * Within a section, optional metadata lines may appear before any source
- * content. Metadata lines are recognised by their keyword prefix:
+ * {@code SECTION BEGIN} with an omitted or unrecognised type, and
+ * {@code SECTION BEGIN MARKDOWN}, are not section boundaries. Such lines
+ * are appended to the current implicit Markdown section as ordinary text.
+ * <p>
+ * Before a non-Markdown section is opened, the current implicit Markdown
+ * section is committed if it contains any source lines. After the explicit
+ * section's {@code SECTION END}, the parser starts a new implicit Markdown
+ * section. Empty implicit Markdown sections are never emitted.
+ * <p>
+ * Within a non-Markdown section, optional metadata lines may appear before
+ * source content:
  * <ul>
  *   <li>{@code ID <text>} — section identifier used for cross-referencing</li>
  *   <li>{@code LABEL <text>} — LaTeX label for the section</li>
  *   <li>{@code LISTING_LANG <text>} — programming language for listing sections</li>
  *   <li>{@code CAPTION <text>} — caption text for the section</li>
  * </ul>
- * The first line inside a section that does not match any metadata keyword
- * ends the metadata section. That line and all subsequent lines until
- * {@code SECTION END} form the section's source content. Empty lines before
+ * The first line inside an explicit section that does not match any metadata
+ * keyword ends the metadata section. That line and all subsequent lines until
+ * {@code SECTION END} form the section source content. Empty lines before
  * the first metadata or source line are skipped.
+ * <p>
+ * A {@code SECTION END} line that is not currently closing an explicit
+ * non-Markdown section is appended to the current implicit Markdown section
+ * as ordinary text and has no special effect.
  *
  * <h3>Usage</h3>
  * <pre>{@code
@@ -384,26 +400,33 @@ public final class PublicationParser extends TextStateParser<PublicationContent>
     // ---- States ----
 
     /**
-     * The state used when the parser is not currently inside any section.
+     * The state that accumulates an implicit Markdown section.
      * <p>
-     * This state ignores all lines (they are whitespace or text between
-     * sections). Its {@link #commit} is a no-op.
+     * This is the parser's initial state and is also recreated after every
+     * explicit non-Markdown section. It has no metadata phase: every line
+     * passed to it is source content. When committed, it is added to the
+     * publication only if it collected at least one source line.
      */
-    static final class InitialState implements State<PublicationContent>
+    static final class ImplicitMarkdownState implements State<PublicationContent>
     {
+	final List<String> sourceLines = new ArrayList<>();
+
 	@Override public void onLine(String line, PublicationContent publ)
 	{
-	    // Ignore text outside sections
+	    sourceLines.add(line);
 	}
 
 	@Override public void commit(PublicationContent publ)
 	{
-	    // Nothing to commit
+	    if (sourceLines.isEmpty())
+		return;
+	    addSection(publ, new Section(SectionType.MARKDOWN, null, null, null,
+		List.copyOf(sourceLines), null, null));
 	}
     }
 
     /**
-     * The state that accumulates a single section.
+     * The state that accumulates a single explicit non-Markdown section.
      * <p>
      * A section begins when {@code SECTION BEGIN} is encountered and ends at
      * {@code SECTION END}. Within the section, optional metadata lines
@@ -490,24 +513,20 @@ public final class PublicationParser extends TextStateParser<PublicationContent>
 	    final var section = new Section(sectionType, sectionId, sectionLabel,
 		sectionListingLang, List.copyOf(sourceLines), null,
 		sectionCaption == null?null:List.of(sectionCaption));
-	    var sections = publ.getSections();
-	    if (sections == null)
-	    {
-		sections = new ArrayList<>();
-		publ.setSections(sections);
-	    }
-	    sections.add(section);
+	    addSection(publ, section);
 	}
     }
 
     // ---- State-boundary matchers ----
 
     /**
-     * Detects {@code SECTION BEGIN [type]} and creates a new {@link SectionState}.
+     * Detects {@code SECTION BEGIN [type]} and creates a new
+     * {@link SectionState} for explicit non-Markdown types.
      * <p>
-     * The section type string is resolved case-insensitively against
-     * {@link SectionType} enum names. If the type is missing or does not
-     * match any known type, {@link SectionType#MARKDOWN} is used.
+     * {@code SECTION BEGIN} with an omitted or unrecognised type, and
+     * {@code SECTION BEGIN MARKDOWN}, are not boundaries. In those cases
+     * this matcher returns {@code null}, so the line is dispatched to the
+     * current state as ordinary text.
      */
     static final class SectionBeginMatcher implements NewStateLine<PublicationContent>
     {
@@ -519,26 +538,30 @@ public final class PublicationParser extends TextStateParser<PublicationContent>
 		return null;
 
 	    final var typeStr = m.group(2);
-	    final var sectionType = resolveSectionType(typeStr);
-	    return new SectionState(sectionType);
+	    final var sectionType = resolveExplicitSectionType(typeStr);
+	    return sectionType == null?null:new SectionState(sectionType);
 	}
     }
 
     /**
-     * Detects {@code SECTION END} and returns the initial state, effectively
-     * closing the current section.
+     * Detects {@code SECTION END} and returns a new implicit Markdown state,
+     * effectively closing the current explicit section.
      * <p>
      * The parser will call {@link State#commit} on the current
      * {@link SectionState} before switching, which adds the completed
-     * section to the model.
+     * section to the model. If the current state is not an explicit
+     * section, {@code SECTION END} is not a boundary and this matcher
+     * returns {@code null}.
      */
     static final class SectionEndMatcher implements NewStateLine<PublicationContent>
     {
 	@Override public State<PublicationContent> parse(String line,
 		State<PublicationContent> currentState, PublicationContent publ)
 	{
-	    if (PAT_SECTION_END.matcher(line).matches())
-		return new InitialState();
+	    if (!PAT_SECTION_END.matcher(line).matches())
+		return null;
+	    if (currentState instanceof SectionState)
+		return new ImplicitMarkdownState();
 	    return null;
 	}
     }
@@ -547,12 +570,12 @@ public final class PublicationParser extends TextStateParser<PublicationContent>
 
     /**
      * Creates a new publication parser with all header and state-boundary
-     * matchers configured.
+     * matchers configured. Parsing starts in an implicit Markdown state.
      */
     public PublicationParser()
     {
 	super(new PublicationContent(),
-	      new InitialState(),
+	      new ImplicitMarkdownState(),
 	      List.of(
 		      new TypeHeader(),
 		      new OutputHeader(),
@@ -608,6 +631,26 @@ public final class PublicationParser extends TextStateParser<PublicationContent>
     }
 
     /**
+     * Adds a section to the publication's section list, creating the list
+     * lazily if necessary.
+     *
+     * @param publ the publication content to update, must not be {@code null}
+     * @param section the section to add, must not be {@code null}
+     */
+    static private void addSection(PublicationContent publ, Section section)
+    {
+	requireNonNull(publ, "publ can't be null");
+	requireNonNull(section, "section can't be null");
+	var sections = publ.getSections();
+	if (sections == null)
+	{
+	    sections = new ArrayList<>();
+	    publ.setSections(sections);
+	}
+	sections.add(section);
+    }
+
+    /**
      * Resolves a case-insensitive publication type string.
      *
      * @param typeStr the type string, may be {@code null} or empty
@@ -629,25 +672,30 @@ public final class PublicationParser extends TextStateParser<PublicationContent>
     }
 
     /**
-     * Resolves a case-insensitive section type string.
+     * Resolves a case-insensitive explicit section type string.
+     * <p>
+     * Only non-Markdown section types are valid for explicit
+     * {@code SECTION BEGIN} boundaries. A {@code null} or empty type, an
+     * unrecognised type, and {@link SectionType#MARKDOWN} all resolve to
+     * {@code null}.
      *
      * @param typeStr the type string, may be {@code null} or empty
-     * @return the resolved {@link SectionType}; defaults to
-     *         {@link SectionType#MARKDOWN} if the string is empty or
-     *         unrecognised
+     * @return the resolved non-Markdown {@link SectionType}, or {@code null}
      */
-    static SectionType resolveSectionType(String typeStr)
+    static SectionType resolveExplicitSectionType(String typeStr)
     {
 	if (typeStr == null || typeStr.isEmpty())
-	    return SectionType.MARKDOWN;
+	    return null;
+	final SectionType type;
 	try
 	{
-	    return SectionType.valueOf(typeStr.toUpperCase());
+	    type = SectionType.valueOf(typeStr.toUpperCase());
 	}
 	catch (IllegalArgumentException e)
 	{
-	    return SectionType.MARKDOWN;
+	    return null;
 	}
+	return type == SectionType.MARKDOWN?null:type;
     }
 }
 

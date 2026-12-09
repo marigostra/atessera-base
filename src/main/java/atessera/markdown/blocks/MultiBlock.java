@@ -10,6 +10,7 @@ import org.commonmark.node.*;
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
+@EqualsAndHashCode(callSuper=false)
 public class MultiBlock extends CustomBlock
 {
 static private final Pattern

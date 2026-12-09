@@ -9,6 +9,7 @@ import org.commonmark.node.*;
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
+@EqualsAndHashCode(callSuper=false)
 public class PlainString extends CustomNode
 {
     private String literal;

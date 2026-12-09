@@ -8,6 +8,7 @@ import lombok.*;
 
 @Data
 @AllArgsConstructor
+@EqualsAndHashCode(callSuper=false)
 public final class BibItem extends CustomBlock
 {
     private String label;

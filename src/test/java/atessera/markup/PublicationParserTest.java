@@ -109,12 +109,16 @@ public class PublicationParserTest
 
     @Test public void titleKeywordWithoutValueIsNotAHeader()
     {
-	// "TITLE" alone does not match "TITLE <text>", so it is ignored
-	// during the states phase.
+	// "TITLE" alone does not match "TITLE <text>", so it becomes body
+	// content in the implicit Markdown section.
 	final var publ = PublicationParser.parsePublication(List.of(
 	    "TITLE"
 	));
 	assertNull(publ.getTitle());
+	assertNotNull(publ.getSections());
+	assertEquals(1, publ.getSections().size());
+	assertEquals(PublicationContent.SectionType.MARKDOWN, publ.getSections().get(0).getType());
+	assertEquals(List.of("TITLE"), publ.getSections().get(0).getSource());
     }
 
     @Test public void unknownTypeIsNull()
@@ -133,14 +137,13 @@ public class PublicationParserTest
 	assertEquals(PublicationContent.Type.BOOK, publ.getType());
     }
 
-    // Single section, no type specified
-    @Test public void singleSectionDefaultType()
+    // ---- Implicit Markdown body ----
+
+    @Test public void plainBodyBecomesImplicitMarkdown()
     {
 	final var publ = PublicationParser.parsePublication(List.of(
-	    "SECTION BEGIN",
 	    "Hello world",
-	    "Second line",
-	    "SECTION END"
+	    "Second line"
 	));
 	assertNotNull(publ.getSections());
 	assertEquals(1, publ.getSections().size());
@@ -153,7 +156,160 @@ public class PublicationParserTest
 	assertEquals(List.of("Hello world", "Second line"), section.getSource());
     }
 
-    // Single section with explicit type
+    @Test public void implicitMarkdownAroundExplicitSections()
+    {
+	final var publ = PublicationParser.parsePublication(List.of(
+	    "Intro markdown.",
+	    "",
+	    "SECTION BEGIN LATEX",
+	    "LABEL sec:latex",
+	    "\\section{Intro}",
+	    "SECTION END",
+	    "",
+	    "More markdown.",
+	    "SECTION BEGIN GNUPLOT",
+	    "plot sin(x)",
+	    "SECTION END",
+	    "Final markdown."
+	));
+	assertEquals(5, publ.getSections().size());
+
+	final var s0 = publ.getSections().get(0);
+	assertEquals(PublicationContent.SectionType.MARKDOWN, s0.getType());
+	assertEquals(List.of("Intro markdown.", ""), s0.getSource());
+
+	final var s1 = publ.getSections().get(1);
+	assertEquals(PublicationContent.SectionType.LATEX, s1.getType());
+	assertEquals("sec:latex", s1.getLabel());
+	assertEquals(List.of("\\section{Intro}"), s1.getSource());
+
+	final var s2 = publ.getSections().get(2);
+	assertEquals(PublicationContent.SectionType.MARKDOWN, s2.getType());
+	assertEquals(List.of("", "More markdown."), s2.getSource());
+
+	final var s3 = publ.getSections().get(3);
+	assertEquals(PublicationContent.SectionType.GNUPLOT, s3.getType());
+	assertEquals(List.of("plot sin(x)"), s3.getSource());
+
+	final var s4 = publ.getSections().get(4);
+	assertEquals(PublicationContent.SectionType.MARKDOWN, s4.getType());
+	assertEquals(List.of("Final markdown."), s4.getSource());
+    }
+
+    @Test public void adjacentExplicitSectionsProduceNoMarkdownBetween()
+    {
+	final var publ = PublicationParser.parsePublication(List.of(
+	    "SECTION BEGIN LATEX",
+	    "\\latex",
+	    "SECTION END",
+	    "SECTION BEGIN GNUPLOT",
+	    "plot sin(x)",
+	    "SECTION END"
+	));
+	assertEquals(2, publ.getSections().size());
+	assertEquals(PublicationContent.SectionType.LATEX, publ.getSections().get(0).getType());
+	assertEquals(PublicationContent.SectionType.GNUPLOT, publ.getSections().get(1).getType());
+    }
+
+    @Test public void explicitMarkdownSectionIsNotSupported()
+    {
+	final var publ = PublicationParser.parsePublication(List.of(
+	    "before",
+	    "SECTION BEGIN MARKDOWN",
+	    "ID intro",
+	    "content",
+	    "SECTION END",
+	    "after"
+	));
+	assertEquals(1, publ.getSections().size());
+	final var section = publ.getSections().get(0);
+	assertEquals(PublicationContent.SectionType.MARKDOWN, section.getType());
+	assertNull(section.getId());
+	assertEquals(List.of(
+		"before",
+		"SECTION BEGIN MARKDOWN",
+		"ID intro",
+		"content",
+		"SECTION END",
+		"after"), section.getSource());
+    }
+
+    @Test public void sectionBeginWithoutTypeIsOrdinaryText()
+    {
+	final var publ = PublicationParser.parsePublication(List.of(
+	    "SECTION BEGIN",
+	    "content",
+	    "SECTION END"
+	));
+	assertEquals(1, publ.getSections().size());
+	final var section = publ.getSections().get(0);
+	assertEquals(PublicationContent.SectionType.MARKDOWN, section.getType());
+	assertEquals(List.of("SECTION BEGIN", "content", "SECTION END"), section.getSource());
+    }
+
+    @Test public void sectionBeginUnknownTypeIsOrdinaryText()
+    {
+	final var publ = PublicationParser.parsePublication(List.of(
+	    "SECTION BEGIN BOGUS_TYPE",
+	    "content",
+	    "SECTION END"
+	));
+	assertEquals(1, publ.getSections().size());
+	final var section = publ.getSections().get(0);
+	assertEquals(PublicationContent.SectionType.MARKDOWN, section.getType());
+	assertEquals(List.of("SECTION BEGIN BOGUS_TYPE", "content", "SECTION END"), section.getSource());
+    }
+
+    @Test public void straySectionEndIsOrdinaryText()
+    {
+	final var publ = PublicationParser.parsePublication(List.of(
+	    "before",
+	    "SECTION END",
+	    "after"
+	));
+	assertEquals(1, publ.getSections().size());
+	final var section = publ.getSections().get(0);
+	assertEquals(PublicationContent.SectionType.MARKDOWN, section.getType());
+	assertEquals(List.of("before", "SECTION END", "after"), section.getSource());
+    }
+
+    @Test public void metadataKeywordsAreOrdinaryTextInImplicitMarkdown()
+    {
+	final var publ = PublicationParser.parsePublication(List.of(
+	    "ID intro",
+	    "LABEL sec:intro",
+	    "LISTING_LANG java",
+	    "CAPTION A caption",
+	    "Source line"
+	));
+	assertEquals(1, publ.getSections().size());
+	final var section = publ.getSections().get(0);
+	assertEquals(PublicationContent.SectionType.MARKDOWN, section.getType());
+	assertNull(section.getId());
+	assertNull(section.getLabel());
+	assertNull(section.getListingLang());
+	assertNull(section.getCaption());
+	assertEquals(List.of(
+		"ID intro",
+		"LABEL sec:intro",
+		"LISTING_LANG java",
+		"CAPTION A caption",
+		"Source line"), section.getSource());
+    }
+
+    @Test public void implicitMarkdownAtEndIsCommitted()
+    {
+	final var publ = PublicationParser.parsePublication(List.of(
+	    "Some markdown",
+	    "text"
+	));
+	assertEquals(1, publ.getSections().size());
+	assertEquals(PublicationContent.SectionType.MARKDOWN, publ.getSections().get(0).getType());
+	assertEquals(List.of("Some markdown", "text"), publ.getSections().get(0).getSource());
+    }
+
+    // ---- Explicit non-Markdown sections ----
+
     @Test public void singleSectionLatexType()
     {
 	final var publ = PublicationParser.parsePublication(List.of(
@@ -176,22 +332,10 @@ public class PublicationParserTest
 	assertEquals(PublicationContent.SectionType.LATEX, publ.getSections().get(0).getType());
     }
 
-    @Test public void singleSectionUnknownTypeDefaultsToMarkdown()
-    {
-	final var publ = PublicationParser.parsePublication(List.of(
-	    "SECTION BEGIN BOGUS_TYPE",
-	    "content",
-	    "SECTION END"
-	));
-	assertEquals(1, publ.getSections().size());
-	assertEquals(PublicationContent.SectionType.MARKDOWN, publ.getSections().get(0).getType());
-    }
-
-    // Section metadata
     @Test public void sectionWithAllMetadata()
     {
 	final var publ = PublicationParser.parsePublication(List.of(
-	    "SECTION BEGIN MARKDOWN",
+	    "SECTION BEGIN LISTING",
 	    "ID intro",
 	    "LABEL sec:intro",
 	    "LISTING_LANG java",
@@ -202,6 +346,7 @@ public class PublicationParserTest
 	));
 	assertEquals(1, publ.getSections().size());
 	final var section = publ.getSections().get(0);
+	assertEquals(PublicationContent.SectionType.LISTING, section.getType());
 	assertEquals("intro", section.getId());
 	assertEquals("sec:intro", section.getLabel());
 	assertEquals("java", section.getListingLang());
@@ -212,7 +357,7 @@ public class PublicationParserTest
     @Test public void sectionMetadataEmptyLinesBeforeMetadata()
     {
 	final var publ = PublicationParser.parsePublication(List.of(
-	    "SECTION BEGIN",
+	    "SECTION BEGIN LATEX",
 	    "",
 	    "  ",
 	    "ID After Blank",
@@ -221,6 +366,7 @@ public class PublicationParserTest
 	));
 	assertEquals(1, publ.getSections().size());
 	final var section = publ.getSections().get(0);
+	assertEquals(PublicationContent.SectionType.LATEX, section.getType());
 	assertEquals("After Blank", section.getId());
 	assertEquals(List.of("source"), section.getSource());
     }
@@ -228,7 +374,7 @@ public class PublicationParserTest
     @Test public void sectionMetadataEmptyLineAfterMetadataStartsSource()
     {
 	final var publ = PublicationParser.parsePublication(List.of(
-	    "SECTION BEGIN",
+	    "SECTION BEGIN LATEX",
 	    "LABEL sec:test",
 	    "",
 	    "source line",
@@ -243,7 +389,7 @@ public class PublicationParserTest
     @Test public void sectionMetadataNonMetadataLineStartsSource()
     {
 	final var publ = PublicationParser.parsePublication(List.of(
-	    "SECTION BEGIN",
+	    "SECTION BEGIN LATEX",
 	    "LABEL sec:test",
 	    "first source line",
 	    "second source line",
@@ -258,7 +404,7 @@ public class PublicationParserTest
     @Test public void sectionNoMetadataAtAll()
     {
 	final var publ = PublicationParser.parsePublication(List.of(
-	    "SECTION BEGIN",
+	    "SECTION BEGIN LATEX",
 	    "just content",
 	    "SECTION END"
 	));
@@ -268,70 +414,25 @@ public class PublicationParserTest
 	assertEquals(List.of("just content"), section.getSource());
     }
 
-    // ---- Multiple sections ----
-
-    @Test public void multipleSections()
-    {
-	final var publ = PublicationParser.parsePublication(List.of(
-	    "SECTION BEGIN MARKDOWN",
-	    "ID first",
-	    "md content",
-	    "SECTION END",
-	    "",
-	    "SECTION BEGIN LATEX",
-	    "ID second",
-	    "\\latex",
-	    "SECTION END"
-	));
-	assertEquals(2, publ.getSections().size());
-
-	final var s1 = publ.getSections().get(0);
-	assertEquals(PublicationContent.SectionType.MARKDOWN, s1.getType());
-	assertEquals("first", s1.getId());
-	assertEquals(List.of("md content"), s1.getSource());
-
-	final var s2 = publ.getSections().get(1);
-	assertEquals(PublicationContent.SectionType.LATEX, s2.getType());
-	assertEquals("second", s2.getId());
-	assertEquals(List.of("\\latex"), s2.getSource());
-    }
-
-    @Test public void multipleSectionsNoGap()
-    {
-	final var publ = PublicationParser.parsePublication(List.of(
-	    "SECTION BEGIN",
-	    "first content",
-	    "SECTION END",
-	    "SECTION BEGIN",
-	    "second content",
-	    "SECTION END"
-	));
-	assertEquals(2, publ.getSections().size());
-	assertEquals(List.of("first content"), publ.getSections().get(0).getSource());
-	assertEquals(List.of("second content"), publ.getSections().get(1).getSource());
-    }
-
     // ---- Headers and sections together ----
 
-    @Test public void headersAndSection()
+    @Test public void headersAndImplicitMarkdown()
     {
 	final var publ = PublicationParser.parsePublication(List.of(
 	    "TITLE My Publication",
 	    "AUTHORS Me",
 	    "ORG Tomsk State University",
 	    "",
-	    "SECTION BEGIN MARKDOWN",
-	    "ID intro",
+	    "Intro markdown",
 	    "# Heading",
-	    "Body text",
-	    "SECTION END"
+	    "Body text"
 	));
 	assertEquals("My Publication", publ.getTitle());
 	assertEquals("Me", publ.getAuthors());
 	assertEquals("Tomsk State University", publ.getOrg());
 	assertEquals(1, publ.getSections().size());
-	assertEquals("intro", publ.getSections().get(0).getId());
-	assertEquals(List.of("# Heading", "Body text"), publ.getSections().get(0).getSource());
+	assertEquals(PublicationContent.SectionType.MARKDOWN, publ.getSections().get(0).getType());
+	assertEquals(List.of("Intro markdown", "# Heading", "Body text"), publ.getSections().get(0).getSource());
     }
 
     // ---- Section with empty source ----
@@ -351,13 +452,14 @@ public class PublicationParserTest
     @Test public void sectionWithOnlyMetadataNoSource()
     {
 	final var publ = PublicationParser.parsePublication(List.of(
-	    "SECTION BEGIN",
+	    "SECTION BEGIN LATEX",
 	    "ID only-metadata",
 	    "LABEL no-source",
 	    "SECTION END"
 	));
 	assertEquals(1, publ.getSections().size());
 	final var section = publ.getSections().get(0);
+	assertEquals(PublicationContent.SectionType.LATEX, section.getType());
 	assertEquals("only-metadata", section.getId());
 	assertEquals("no-source", section.getLabel());
 	assertTrue(section.getSource().isEmpty());
@@ -365,10 +467,12 @@ public class PublicationParserTest
 
     // ---- All section types ----
 
-    @Test public void allSectionTypes()
+    @Test public void allNonMarkdownSectionTypes()
     {
 	for (final var type : PublicationContent.SectionType.values())
 	{
+	    if (type == PublicationContent.SectionType.MARKDOWN)
+		continue;
 	    final var publ = PublicationParser.parsePublication(List.of(
 		"SECTION BEGIN " + type.name(),
 		"content for " + type.name(),
@@ -379,44 +483,25 @@ public class PublicationParserTest
 	}
     }
 
-    // ---- SECTION END is not required to commit ----
+    // ---- Explicit section without SECTION END ----
 
     @Test public void sectionWithoutEndIsCommitted()
     {
 	final var publ = PublicationParser.parsePublication(List.of(
-	    "SECTION BEGIN MARKDOWN",
+	    "SECTION BEGIN LATEX",
 	    "some text"
 	));
 	assertEquals(1, publ.getSections().size());
-	assertEquals(PublicationContent.SectionType.MARKDOWN, publ.getSections().get(0).getType());
+	assertEquals(PublicationContent.SectionType.LATEX, publ.getSections().get(0).getType());
 	assertEquals(List.of("some text"), publ.getSections().get(0).getSource());
     }
 
-    // ---- Text between sections is ignored ----
-
-    @Test public void textBetweenSectionsIsIgnored()
-    {
-	final var publ = PublicationParser.parsePublication(List.of(
-	    "SECTION BEGIN",
-	    "first",
-	    "SECTION END",
-	    "orphan text between sections",
-	    "more orphan",
-	    "SECTION BEGIN",
-	    "second",
-	    "SECTION END"
-	));
-	assertEquals(2, publ.getSections().size());
-	assertEquals(List.of("first"), publ.getSections().get(0).getSource());
-	assertEquals(List.of("second"), publ.getSections().get(1).getSource());
-    }
-
-    // ---- Empty source lines inside section are preserved ----
+    // ---- Empty source lines inside explicit section are preserved ----
 
     @Test public void emptyLinesInsideSourceArePreserved()
     {
 	final var publ = PublicationParser.parsePublication(List.of(
-	    "SECTION BEGIN",
+	    "SECTION BEGIN LATEX",
 	    "line 1",
 	    "",
 	    "line 3",
@@ -439,7 +524,7 @@ public class PublicationParserTest
     @Test public void lastSectionMetadataWins()
     {
 	final var publ = PublicationParser.parsePublication(List.of(
-	    "SECTION BEGIN",
+	    "SECTION BEGIN LATEX",
 	    "ID First Id",
 	    "ID Second Id",
 	    "content",
