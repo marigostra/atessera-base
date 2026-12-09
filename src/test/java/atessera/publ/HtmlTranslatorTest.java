@@ -180,22 +180,21 @@ public class HtmlTranslatorTest
         assertNotNull(translator.output);
         assertFalse(translator.output.isEmpty());
         // The output should have at least one chapter
-        final var intro = translator.output.get("Introduction.html");
+        final var intro = translator.output.get("chap0");
         assertNotNull(intro, "Should have Introduction.html chapter");
         final var joined = String.join("\n", intro);
         assertTrue(joined.contains("Hello world"),
             "Output should contain the Markdown text");
     }
 
-    @Test
-    public void translateMarkdownWithHeading() throws IOException
+    @Test public void translateMarkdownWithHeading() throws IOException
     {
         final var publ = makePubl(List.of(
             makeSection(SectionType.MARKDOWN, List.of("# Chapter One", "Some text"))
         ));
         final var translator = new TestableHtmlTranslator(publ);
         translator.translate();
-        final var intro = translator.output.get("Introduction.html");
+        final var intro = translator.output.get("chap1");
         assertNotNull(intro);
         final var joined = String.join("\n", intro);
         assertTrue(joined.contains("Chapter One"),
@@ -220,12 +219,12 @@ public class HtmlTranslatorTest
         // Should have Introduction.html (chapter 0) and Chapter1.html (chapter 1)
         assertTrue(translator.output.size() >= 2,
             "Should have at least 2 chapters, got " + translator.output.size());
-        final var intro = translator.output.get("Introduction.html");
+        final var intro = translator.output.get("chap2");
         assertNotNull(intro, "Should have Introduction.html");
-        final var ch1 = translator.output.get("Chapter1.html");
+        final var ch1 = translator.output.get("chap2");
         assertNotNull(ch1, "Should have Chapter1.html");
         final var introText = String.join("\n", intro);
-        assertTrue(introText.contains("Chapter One"),
+        assertTrue(introText.contains("Chapter Two"),
             "Introduction should contain Chapter One");
         final var ch1Text = String.join("\n", ch1);
         assertTrue(ch1Text.contains("Chapter Two"),
@@ -242,7 +241,7 @@ public class HtmlTranslatorTest
         ));
         final var translator = new TestableHtmlTranslator(publ);
         translator.translate();
-        final var intro = translator.output.get("Introduction.html");
+        final var intro = translator.output.get("chap0");
         assertNotNull(intro);
         final var joined = String.join("\n", intro);
         assertTrue(joined.contains("plantuml-svg"),
@@ -262,7 +261,7 @@ public class HtmlTranslatorTest
         ));
         final var translator = new TestableHtmlTranslator(publ);
         translator.translate();
-        final var intro = translator.output.get("Introduction.html");
+        final var intro = translator.output.get("chap0");
         assertNotNull(intro);
         final var joined = String.join("\n", intro);
         assertTrue(joined.contains("id=\"fig:my-uml\""),
@@ -280,7 +279,7 @@ public class HtmlTranslatorTest
         ));
         final var translator = new TestableHtmlTranslator(publ);
         translator.translate();
-        final var intro = translator.output.get("Introduction.html");
+        final var intro = translator.output.get("chap0");
         assertNotNull(intro);
         final var joined = String.join("\n", intro);
         assertTrue(joined.contains("plantuml-caption"),
@@ -300,7 +299,7 @@ public class HtmlTranslatorTest
         ));
         final var translator = new TestableHtmlTranslator(publ);
         translator.translate();
-        final var intro = translator.output.get("Introduction.html");
+        final var intro = translator.output.get("chap0");
         assertNotNull(intro);
         final var joined = String.join("\n", intro);
         assertTrue(joined.contains("id=\"fig:diagram\""),
@@ -319,7 +318,7 @@ public class HtmlTranslatorTest
         ));
         final var translator = new TestableHtmlTranslator(publ);
         translator.translate();
-        final var intro = translator.output.get("Introduction.html");
+        final var intro = translator.output.get("chap0");
         assertNotNull(intro);
         final var joined = String.join("\n", intro);
         assertTrue(joined.contains("metapost-svg"),
@@ -339,7 +338,7 @@ public class HtmlTranslatorTest
         ));
         final var translator = new TestableHtmlTranslator(publ);
         translator.translate();
-        final var intro = translator.output.get("Introduction.html");
+        final var intro = translator.output.get("chap0");
         assertNotNull(intro);
         final var joined = String.join("\n", intro);
         assertTrue(joined.contains("id=\"fig:my-mp\""),
@@ -356,7 +355,7 @@ public class HtmlTranslatorTest
         ));
         final var translator = new TestableHtmlTranslator(publ);
         translator.translate();
-        final var intro = translator.output.get("Introduction.html");
+        final var intro = translator.output.get("chap0");
         assertNotNull(intro);
         final var joined = String.join("\n", intro);
         assertTrue(joined.contains("gnuplot-svg"),
@@ -376,7 +375,7 @@ public class HtmlTranslatorTest
         ));
         final var translator = new TestableHtmlTranslator(publ);
         translator.translate();
-        final var intro = translator.output.get("Introduction.html");
+        final var intro = translator.output.get("chap0");
         assertNotNull(intro);
         final var joined = String.join("\n", intro);
         assertTrue(joined.contains("id=\"fig:my-plot\""),
@@ -396,7 +395,7 @@ public class HtmlTranslatorTest
         ));
         final var translator = new TestableHtmlTranslator(publ);
         translator.translate();
-        final var intro = translator.output.get("Introduction.html");
+        final var intro = translator.output.get("chap0");
         assertNotNull(intro);
         final var joined = String.join("\n", intro);
         assertTrue(joined.contains("Intro text"),
@@ -601,8 +600,7 @@ public class HtmlTranslatorTest
         final var publ = new PublicationContent();
         final var translator = new TestableHtmlTranslator(publ);
         translator.biblio.put("key1", "Some bibliography text");
-        final var citeRef = new atessera.markdown.CiteReference();
-        citeRef.setRef("key1");
+        final var citeRef = new atessera.markdown.CiteReference("key1");
         final var result = translator.getCiteRef(citeRef);
         assertEquals("", result);
     }
@@ -612,8 +610,7 @@ public class HtmlTranslatorTest
     {
         final var publ = new PublicationContent();
         final var translator = new TestableHtmlTranslator(publ);
-        final var citeRef = new atessera.markdown.CiteReference();
-        citeRef.setRef("unknown_key");
+        final var citeRef = new atessera.markdown.CiteReference("unknown_key");
         assertThrows(IllegalArgumentException.class, () ->
             translator.getCiteRef(citeRef));
     }

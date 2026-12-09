@@ -6,6 +6,7 @@ package atessera.publ;
 import java.util.*;
 import java.util.concurrent.atomic.*;
 import java.io.*;
+import org.apache.logging.log4j.*;
 
 import atessera.json.*;
 import atessera.markdown.*;
@@ -94,6 +95,8 @@ import static atessera.util.IdStr.*;
  */
 public class HtmlTranslator implements AutoCloseable
 {
+    static private final Logger log = LogManager.getLogger();
+    
     /** Length of generated HTML anchor identifiers. */
     static final int ID_LEN = 10;
 
@@ -160,8 +163,7 @@ public class HtmlTranslator implements AutoCloseable
      */
     public HtmlTranslator(PublicationContent publ) throws IOException
     {
-	requireNonNull(publ, "publ can't be null");
-	this.publ = publ;
+	this.publ = requireNonNull(publ, "publ can't be null");
     }
 
     /**
