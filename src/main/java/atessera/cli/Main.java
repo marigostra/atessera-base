@@ -14,6 +14,9 @@ public class Main
 	    case "pres":
 		System.exit(new Presentation(args.presentation).run());
 		break;
+			    case "publ":
+		System.exit(new Publication(args.publication).run());
+		break;
 	    }
 	}
 	catch(com.beust.jcommander.ParameterException ex)
