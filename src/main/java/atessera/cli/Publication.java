@@ -112,7 +112,7 @@ final class Publication
 			final var l = new PublicationDirLoader(f);
 			c = l.load();
 		    } else
-			c = null;
+			c = PublicationParser.parsePublication(readTextFile(f));
 	    c.setSections(requireNonNullElse(c.getSections(), Collections.emptyList()));
 	    log.info("{} sections", c.getSections().size());
 	    for(var sect: c.getSections())
