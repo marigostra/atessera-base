@@ -321,6 +321,71 @@ The `atessera.pres` package translates presentations to Beamer LaTeX.
 The `atessera.cli` package is the command-line entry point. `Main` is the
 application entry point. `Args` defines the `publ` and `pres` subcommands.
 
+### 4.6 HtmlTranslator Non-Markdown Section Rendering
+
+`HtmlTranslator` renders PlantUML, MetaPost, and GNUPlot sections as
+inline SVG images in the HTML output. Each of these section types is handled
+by a dedicated method that invokes the corresponding compilation facade from
+`atessera.comp`.
+
+#### 4.6.1 Rendering rules
+
+For each of the section types `PLANTUML`, `METAPOST`, and `GNUPLOT`:
+
+- The source code of the section is fed to the corresponding compilation
+  facade:
+  - `PlantUml` for `PLANTUML` sections,
+  - `Metapost` for `METAPOST` sections,
+  - `GNUPlot` for `GNUPLOT` sections.
+- The compiler produces an SVG representation. For `PlantUml`, SVG is
+  obtained via `getSvg()`. For `Metapost` and `GNUPlot`, the PDF output is
+  converted to SVG (the conversion mechanism is to be determined).
+- The resulting SVG is embedded as inline SVG in the HTML page.
+- If the section has a `label`, it is used as an HTML anchor `id` on the
+  wrapping `<div>` so that cross-references can link to the figure.
+- If the section has a `caption`, it is rendered from Markdown and placed
+  below the SVG.
+
+#### 4.6.2 HTML structure
+
+Each figure is wrapped in a `<div>` with a CSS class identifying the section
+type:
+
+- PlantUML: `<div class="plantuml-svg">`
+- GNUPlot: `<div class="gnuplot-svg">`
+- MetaPost: `<div class="metapost-svg">`
+
+The caption, when present, is wrapped in a separate `<div>` with a
+corresponding class:
+
+- PlantUML caption: `<div class="plantuml-caption">`
+- GNUPlot caption: `<div class="gnuplot-caption">`
+- MetaPost caption: `<div class="metapost-caption">`
+
+These classes allow targeted CSS styling of figures and captions by type.
+
+#### 4.6.3 Reference collection
+
+During the first pass (`fillRefs()`), `PLANTUML` sections are treated
+identically to `METAPOST` and `GNUPLOT`: their label is registered as a
+figure reference using the picture counter.
+
+#### 4.6.4 Section translation
+
+During the second pass (`translate()`), the `switch` over section types
+handles `PLANTUML`, `METAPOST`, and `GNUPLOT` in addition to `MARKDOWN`. Each
+of the three types is processed by its own dedicated method:
+
+- `renderPlantUml(Section)` — compiles via `PlantUml` facade, returns HTML
+  with inline SVG.
+- `renderMetapost(Section)` — compiles via `Metapost` facade, converts PDF
+  to SVG, returns HTML with inline SVG.
+- `renderGnuPlot(Section)` — compiles via `GNUPlot` facade, converts PDF to
+  SVG, returns HTML with inline SVG.
+
+Each method constructs the `<div>` structure described above, including the
+label anchor and the rendered caption when present.
+
 ## 5. Workflows
 
 ### 5.1 Publication Workflow
@@ -337,7 +402,8 @@ application entry point. `Args` defines the `publ` and `pres` subcommands.
 4. `atessera.publ.TexTranslator` translates the content into LaTeX through
    `PublicationTemplate`.
 5. `PdfLatex` compiles the LaTeX into PDF.
-6. For web output, `HtmlTranslator` produces HTML chapter files.
+6. For web output, `HtmlTranslator` produces HTML chapter files. Non-Markdown
+   sections (`PLANTUML`, `METAPOST`, `GNUPLOT`) are rendered as inline SVG.
 
 ### 5.2 Presentation Workflow
 
@@ -406,3 +472,7 @@ renderers, and compilation task construction.
   Linux-specific.
 - Page references in the HTML translator produce a placeholder.
 - Several classes contain `TODO` and `FIXME` comments that should be resolved.
+- MetaPost and GNUPlot compilation facades currently produce only PDF output;
+  inline SVG embedding in `HtmlTranslator` requires PDF-to-SVG conversion,
+  either by extending the facades or by adding a conversion step in the
+  HTML translation methods.
