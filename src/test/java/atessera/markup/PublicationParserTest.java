@@ -24,6 +24,19 @@ public class PublicationParserTest
     @Test public void singleTitleHeader()
     {
 	final var publ = PublicationParser.parsePublication(List.of(
+	    "TITLE EN Hello World"
+	));
+	assertNull(publ.getOutFile());
+	assertEquals("Hello World", publ.getTitle());
+	assertNull(publ.getSubtitle());
+	assertNull(publ.getAuthors());
+	assertNull(publ.getDate());
+	assertNull(publ.getLocation());
+    }
+
+        @Test public void singleTitleHeaderNoLang()
+    {
+	final var publ = PublicationParser.parsePublication(List.of(
 	    "TITLE Hello World"
 	));
 	assertNull(publ.getOutFile());
@@ -39,13 +52,13 @@ public class PublicationParserTest
 	final var publ = PublicationParser.parsePublication(List.of(
 	    "TYPE PAPER",
 	    "OUTPUT paper.pdf",
-	    "TITLE My Publication",
+	    "TITLE EN My Publication",
 	    "SUBTITLE A Deep Dive",
 	    "AUTHORS Alice, Bob",
 	    "DATE 2025-01-15",
 	    "LOCATION Tomsk",
 	    "PUBLISHED In Proceedings",
-	    "ORG Tomsk State University",
+	    "INSTITUTE Tomsk State University",
 	    "KEYWORDS java, ci",
 	    "ISBN 123-4-567-89012-3",
 	    "COPYRIGHT (c) 2025",
@@ -77,7 +90,7 @@ public class PublicationParserTest
     @Test public void globalHeadersWithLeadingWhitespace()
     {
 	final var publ = PublicationParser.parsePublication(List.of(
-	    "  TITLE Padded",
+	    "  TITLE EN Padded",
 	    "\tSUBTITLE Also Padded"
 	));
 	assertEquals("Padded", publ.getTitle());
@@ -98,7 +111,7 @@ public class PublicationParserTest
     @Test public void globalHeadersWithEmptyLinesBetween()
     {
 	final var publ = PublicationParser.parsePublication(List.of(
-	    "TITLE First",
+	    "TITLE EN First",
 	    "",
 	    "  ",
 	    "SUBTITLE Second"
@@ -421,7 +434,7 @@ public class PublicationParserTest
 	final var publ = PublicationParser.parsePublication(List.of(
 	    "TITLE My Publication",
 	    "AUTHORS Me",
-	    "ORG Tomsk State University",
+	    "INSTITUTE Tomsk State University",
 	    "",
 	    "Intro markdown",
 	    "# Heading",

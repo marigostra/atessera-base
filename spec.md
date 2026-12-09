@@ -216,13 +216,15 @@ Global headers must appear before the first content line and may include:
   names such as `GRADUATION_WORK`, `COURSE_WORK`, `PAPER`, `THESIS`, or
   `BOOK`.
 - `OUTPUT <file>` — output file name.
-- `TITLE <text>` — publication title.
+- `TITLE [<lang>] <text>` — publication title. The optional `<lang>` is a
+  two-letter uppercase language code such as `EN` or `RU`, accepted for
+  compatibility with the presentation format and currently ignored.
 - `SUBTITLE <text>` — publication subtitle.
 - `AUTHORS <text>` — authors string.
 - `DATE <text>` — publication date.
 - `LOCATION <text>` — publication location.
 - `PUBLISHED <text>` — where or how the work was published.
-- `ORG <text>` — organization associated with the publication.
+- `INSTITUTE <text>` — organization associated with the publication.
 - `KEYWORDS <text>` — indexing keywords.
 - `ISBN <text>`, `COPYRIGHT <text>`, `UDK <text>`, `BBK <text>` — publication
   metadata.
@@ -232,9 +234,15 @@ Global headers must appear before the first content line and may include:
 
 All global headers are optional. Empty lines between headers are ignored.
 
-After the global headers, the parser automatically starts an implicit
-Markdown section. All ordinary text lines are accumulated into the current
-implicit Markdown section.
+Global header processing can be disabled by constructing
+`PublicationParser` with `false` or by calling
+`PublicationParser.parsePublication(lines, false)`. When headers are
+disabled, the parser skips the headers phase entirely and processes all
+lines as body content, producing only sections.
+
+After the global headers (or immediately, if headers are disabled), the
+parser automatically starts an implicit Markdown section. All ordinary text
+lines are accumulated into the current implicit Markdown section.
 
 A non-Markdown section starts with `SECTION BEGIN [type]` and ends with
 `SECTION END`. The `type` is a case-insensitive `PublicationContent.SectionType`
@@ -398,4 +406,3 @@ renderers, and compilation task construction.
   Linux-specific.
 - Page references in the HTML translator produce a placeholder.
 - Several classes contain `TODO` and `FIXME` comments that should be resolved.
-

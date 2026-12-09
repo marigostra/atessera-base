@@ -50,13 +50,16 @@ import static atessera.json.PublicationContent.*;
  *       {@link PublicationContent.Type} enum names (e.g. {@code PAPER},
  *       {@code BOOK})</li>
  *   <li>{@code OUTPUT <file>} — output file name</li>
- *   <li>{@code TITLE <text>} — publication title</li>
+ *   <li>{@code TITLE [<lang>] <text>} — publication title; the optional
+ *       {@code <lang>} is a two-letter uppercase language code (e.g.
+ *       {@code EN}, {@code RU}), accepted for compatibility with the
+ *       presentation format and currently ignored</li>
  *   <li>{@code SUBTITLE <text>} — publication subtitle</li>
  *   <li>{@code AUTHORS <text>} — authors string</li>
  *   <li>{@code DATE <text>} — publication date</li>
  *   <li>{@code LOCATION <text>} — publication location</li>
  *   <li>{@code PUBLISHED <text>} — where or how the work was published</li>
- *   <li>{@code ORG <text>} — organization associated with the publication</li>
+ *   <li>{@code INSTITUTE <text>} — organization associated with the publication</li>
  *   <li>{@code KEYWORDS <text>} — indexing keywords</li>
  *   <li>{@code ISBN <text>}, {@code COPYRIGHT <text>}, {@code UDK <text>},
  *       {@code BBK <text>} — publication metadata</li>
@@ -65,6 +68,13 @@ import static atessera.json.PublicationContent.*;
  *       {@code TITLE-PAGE-BOTTOM-NOTE <text>} — title page notes</li>
  * </ul>
  * All global headers are optional. Empty lines between headers are ignored.
+ *
+ * <h3>Disabling headers</h3>
+ * When headers are disabled (via {@link #PublicationParser(boolean)} with
+ * {@code false}), the parser skips the headers phase entirely. Every line
+ * of the input is treated as body content and processed through the states
+ * phase. This is useful when the input is known to contain only sections
+ * without any global metadata.
  *
  * <h3>Implicit Markdown sections</h3>
  * After the global headers, the parser automatically starts an implicit
@@ -128,9 +138,14 @@ public final class PublicationParser extends TextStateParser<PublicationContent>
     static final Pattern PAT_HEADER_OUTPUT = Pattern.compile(
 	"^\\s*OUTPUT\\s+(.*)\\s*$");
 
-    /** Matches a global TITLE header. */
+    /**
+     * Matches a global TITLE header with an optional language code.
+     * Group 1 captures the optional two-letter language code (e.g. {@code EN}),
+     * group 2 captures the title text. The language code is accepted for
+     * compatibility with the presentation format and is currently ignored.
+     */
     static final Pattern PAT_HEADER_TITLE = Pattern.compile(
-	"^\\s*TITLE\\s+(.*)\\s*$");
+	"^\\s*TITLE\\s+(?:([A-Z]{2})\\s+)?(.*)\\s*$");
 
     /** Matches a global SUBTITLE header. */
     static final Pattern PAT_HEADER_SUBTITLE = Pattern.compile(
@@ -152,9 +167,9 @@ public final class PublicationParser extends TextStateParser<PublicationContent>
     static final Pattern PAT_HEADER_PUBLISHED = Pattern.compile(
 	"^\\s*PUBLISHED\\s+(.*)\\s*$");
 
-    /** Matches a global ORG header. */
-    static final Pattern PAT_HEADER_ORG = Pattern.compile(
-	"^\\s*ORG\\s+(.*)\\s*$");
+    /** Matches a global INSTITUTE header. */
+    static final Pattern PAT_HEADER_INSTITUTE = Pattern.compile(
+	"^\\s*INSTITUTE\\s+(.*)\\s*$");
 
     /** Matches a global KEYWORDS header. */
     static final Pattern PAT_HEADER_KEYWORDS = Pattern.compile(
@@ -212,6 +227,28 @@ public final class PublicationParser extends TextStateParser<PublicationContent>
     static final Pattern PAT_META_CAPTION = Pattern.compile(
 	"^\\s*CAPTION\\s+(.*)\\s*$");
 
+    /**
+     * Immutable list of all header matchers. Used when headers are enabled.
+     */
+    static final List<HeaderLine<PublicationContent>> ALL_HEADER_LINES = List.of(
+	new TypeHeader(),
+	new OutputHeader(),
+	new TitleHeader(),
+	new SubtitleHeader(),
+	new AuthorsHeader(),
+	new DateHeader(),
+	new LocationHeader(),
+	new PublishedHeader(),
+	new InstituteHeader(),
+	new KeywordsHeader(),
+	new IsbnHeader(),
+	new CopyrightHeader(),
+	new UdkHeader(),
+	new BbkHeader(),
+	new BookTypeHeader(),
+	new TitlePageTopNoteHeader(),
+	new TitlePageBottomNoteHeader());
+
     // ---- Header matchers ----
 
     /**
@@ -267,7 +304,9 @@ public final class PublicationParser extends TextStateParser<PublicationContent>
 	TitleHeader() { super(PAT_HEADER_TITLE); }
 	@Override void apply(Matcher m, PublicationContent publ)
 	{
-	    publ.setTitle(m.group(1));
+	    // Group 1 is the optional language code (currently ignored),
+	    // group 2 is the title text.
+	    publ.setTitle(m.group(2));
 	}
     }
 
@@ -316,9 +355,9 @@ public final class PublicationParser extends TextStateParser<PublicationContent>
 	}
     }
 
-    static final class OrgHeader extends AbstractHeaderLine
+    static final class InstituteHeader extends AbstractHeaderLine
     {
-	OrgHeader() { super(PAT_HEADER_ORG); }
+	InstituteHeader() { super(PAT_HEADER_INSTITUTE); }
 	@Override void apply(Matcher m, PublicationContent publ)
 	{
 	    publ.setOrg(m.group(1));
@@ -566,34 +605,35 @@ public final class PublicationParser extends TextStateParser<PublicationContent>
 	}
     }
 
-    // ---- Constructor ----
+    // ---- Constructors ----
 
     /**
-     * Creates a new publication parser with all header and state-boundary
-     * matchers configured. Parsing starts in an implicit Markdown state.
+     * Creates a new publication parser with header processing enabled.
+     * <p>
+     * This is equivalent to {@code new PublicationParser(true)}.
      */
     public PublicationParser()
     {
+	this(true);
+    }
+
+    /**
+     * Creates a new publication parser with optional header processing.
+     * <p>
+     * When {@code enableHeaders} is {@code true}, the parser recognises
+     * global header lines (such as {@code TITLE}, {@code AUTHORS},
+     * {@code INSTITUTE}, etc.) before the first body line. When
+     * {@code false}, the headers phase is skipped entirely and every line
+     * is treated as body content, producing only sections.
+     *
+     * @param enableHeaders {@code true} to enable global header processing,
+     *                      {@code false} to skip the headers phase
+     */
+    public PublicationParser(boolean enableHeaders)
+    {
 	super(new PublicationContent(),
 	      new ImplicitMarkdownState(),
-	      List.of(
-		      new TypeHeader(),
-		      new OutputHeader(),
-		      new TitleHeader(),
-		      new SubtitleHeader(),
-		      new AuthorsHeader(),
-		      new DateHeader(),
-		      new LocationHeader(),
-		      new PublishedHeader(),
-		      new OrgHeader(),
-		      new KeywordsHeader(),
-		      new IsbnHeader(),
-		      new CopyrightHeader(),
-		      new UdkHeader(),
-		      new BbkHeader(),
-		      new BookTypeHeader(),
-		      new TitlePageTopNoteHeader(),
-		      new TitlePageBottomNoteHeader()),
+	      enableHeaders?ALL_HEADER_LINES:List.of(),
 	      List.of(new SectionBeginMatcher(),
 		      new SectionEndMatcher()));
     }
@@ -615,8 +655,8 @@ public final class PublicationParser extends TextStateParser<PublicationContent>
     }
 
     /**
-     * Convenience method that parses a list of lines and returns the
-     * populated {@link PublicationContent}.
+     * Convenience method that parses a list of lines with headers enabled
+     * and returns the populated {@link PublicationContent}.
      *
      * @param lines the lines of a publication file to parse,
      *              must not be {@code null}
@@ -625,7 +665,23 @@ public final class PublicationParser extends TextStateParser<PublicationContent>
      */
     static public PublicationContent parsePublication(List<String> lines)
     {
-	final var parser = new PublicationParser();
+	return parsePublication(lines, true);
+    }
+
+    /**
+     * Convenience method that parses a list of lines and returns the
+     * populated {@link PublicationContent}.
+     *
+     * @param lines the lines of a publication file to parse,
+     *              must not be {@code null}
+     * @param enableHeaders {@code true} to enable global header processing,
+     *                      {@code false} to skip the headers phase
+     * @return the parsed publication content, never {@code null}
+     * @throws NullPointerException if {@code lines} is {@code null}
+     */
+    static public PublicationContent parsePublication(List<String> lines, boolean enableHeaders)
+    {
+	final var parser = new PublicationParser(enableHeaders);
 	parser.parse(lines);
 	return parser.getResult();
     }
