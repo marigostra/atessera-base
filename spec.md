@@ -155,8 +155,9 @@ The `atessera.util` package contains low-level helpers:
 The `atessera.markup` package provides line-oriented parsing. Its
 `TextStateParser` is a reusable two-phase state machine. `PresentationParser`
 parses presentation files with `FRAME BEGIN` and `FRAME END` markers.
-`PublicationParser` parses publication files with `SECTION BEGIN` and
-`SECTION END` markers and assembles a `PublicationContent` model.
+`PublicationParser` parses publication files in which non-Markdown sections
+are delimited by `SECTION BEGIN` and `SECTION END` markers and all remaining
+content is implicit Markdown.
 `PublicationDirLoader` loads a publication from a directory of source files.
 `SmartLines` parses Dockerfile-style bracketed argument lists.
 
@@ -204,12 +205,12 @@ It uses the same line-oriented, two-phase state-machine approach from
 `TextStateParser` and parses a single publication file into a
 `PublicationContent` model.
 
-A publication file consists of optional global headers followed by a
-sequence of sections. Each section is delimited by `SECTION BEGIN` and
-`SECTION END` markers.
+A publication file consists of optional global headers followed by body
+content. The body is implicitly a Markdown publication. Sections of other
+types are inserted into this implicit Markdown stream as explicit delimited
+blocks.
 
-Global headers must appear before the first `SECTION BEGIN` line and may
-include:
+Global headers must appear before the first content line and may include:
 
 - `TYPE <type>` — publication type; one of the `PublicationContent.Type`
   names such as `GRADUATION_WORK`, `COURSE_WORK`, `PAPER`, `THESIS`, or
@@ -231,22 +232,72 @@ include:
 
 All global headers are optional. Empty lines between headers are ignored.
 
-Each section starts with `SECTION BEGIN [type]` and ends with `SECTION END`.
-The optional `type` is a case-insensitive `PublicationContent.SectionType`
-name such as `MARKDOWN`, `LATEX`, `EQUATION`, `TABLE`, `LISTING`,
-`METAPOST`, `GNUPLOT`, `PLANTUML`, or a Graphviz layout. If the type is
-omitted or unrecognised, `MARKDOWN` is used by default.
+After the global headers, the parser automatically starts an implicit
+Markdown section. All ordinary text lines are accumulated into the current
+implicit Markdown section.
 
-Within a section, optional metadata lines may appear before source content:
+A non-Markdown section starts with `SECTION BEGIN [type]` and ends with
+`SECTION END`. The `type` is a case-insensitive `PublicationContent.SectionType`
+name such as `LATEX`, `EQUATION`, `TABLE`, `LISTING`, `METAPOST`, `GNUPLOT`,
+`PLANTUML`, or a Graphviz layout. `MARKDOWN` is not a valid explicit section
+type: explicit Markdown sections are not supported, because Markdown content
+is implicit. `SECTION BEGIN` with an omitted or unrecognised type, and
+`SECTION BEGIN MARKDOWN`, are not section boundaries; such lines are appended
+to the current implicit Markdown section as ordinary text.
+
+Before a non-Markdown section is opened, the current implicit Markdown
+section is committed to the model if it contains any source lines. After the
+explicit section's `SECTION END`, the parser starts a new implicit Markdown
+section. Empty implicit Markdown sections are never emitted: two adjacent
+non-Markdown sections produce no Markdown section between them.
+
+Within a non-Markdown section, optional metadata lines may appear before
+source content:
 
 - `ID <text>` — section identifier used for cross-referencing.
 - `LABEL <text>` — LaTeX label for the section.
 - `LISTING_LANG <text>` — programming language for listing sections.
 - `CAPTION <text>` — caption text for the section.
 
-The first line inside a section that does not match any metadata keyword ends
-the metadata section. That line and all subsequent lines until `SECTION END`
-form the section source content.
+The first line inside an explicit section that does not match any metadata
+keyword ends the metadata section. That line and all subsequent lines until
+`SECTION END` form the section source content.
+
+Implicit Markdown sections have no metadata section: inside them the keywords
+`ID`, `LABEL`, `LISTING_LANG`, and `CAPTION` are ordinary text and do not
+start metadata.
+
+A `SECTION END` line that is not currently closing an explicit non-Markdown
+section is appended to the current implicit Markdown section as ordinary text
+and has no special effect.
+
+At the end of the file, the current implicit Markdown section is committed if
+it contains any source lines.
+
+For example:
+
+```
+TITLE My Publication
+AUTHORS John Doe
+
+Introductory Markdown text.
+
+SECTION BEGIN LATEX
+LABEL sec:latex
+\begin{itemize}
+  \item Point one
+\end{itemize}
+SECTION END
+
+More Markdown text.
+
+SECTION BEGIN GNUPLOT
+...
+SECTION END
+```
+
+This input produces the sections `MARKDOWN`, `LATEX`, `MARKDOWN`, `GNUPLOT`,
+and `MARKDOWN`, in that order.
 
 The `atessera.templ` package generates source files through Apache Velocity.
 `EngineFactory` configures an in-memory template repository. Template classes
@@ -271,8 +322,9 @@ application entry point. `Args` defines the `publ` and `pres` subcommands.
    file parsed by `PublicationParser`.
 2. The directory form contains an optional `INFO.txt` and source files such
    as Markdown, LaTeX, equation, listing, MetaPost, GNUPlot, and PlantUML.
-   The single-file form contains global headers and sections delimited by
-   `SECTION BEGIN` and `SECTION END`.
+   The single-file form contains global headers followed by implicit Markdown
+   content with non-Markdown sections delimited by `SECTION BEGIN` and
+   `SECTION END`.
 3. The loader or parser assembles a `PublicationContent`.
 4. `atessera.publ.TexTranslator` translates the content into LaTeX through
    `PublicationTemplate`.
