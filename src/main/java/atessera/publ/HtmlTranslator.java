@@ -10,6 +10,7 @@ import java.io.*;
 import atessera.json.*;
 import atessera.markdown.*;
 import atessera.markdown.blocks.*;
+import atessera.comp.*;
 
 import static java.util.Objects.*;
 import static java.util.stream.Collectors.*;
@@ -46,7 +47,10 @@ import static atessera.util.IdStr.*;
  *       pass. The rendered content is split at chapter boundaries
  *       (determined by level-1 headings) and stored in the
  *       {@link #output} map, keyed by file name (e.g.
- *       {@code "Introduction.html"}, {@code "Chapter1.html"}).</li>
+ *       {@code "Introduction.html"}, {@code "Chapter1.html"}).
+ *       Non-Markdown sections ({@code PLANTUML}, {@code METAPOST},
+ *       {@code GNUPLOT}) are compiled through their respective facades
+ *       and embedded as inline SVG.</li>
  * </ol>
  *
  * <h2>Auto-numbering</h2>
@@ -92,6 +96,9 @@ public final class HtmlTranslator implements AutoCloseable
 {
     /** Length of generated HTML anchor identifiers. */
     static final int ID_LEN = 10;
+
+    /** Underlying compiler for running external tools. */
+    private final Compiler compiler = new LocalCompiler();
 
     /**
      * The HTML renderer used for the second pass. Overrides several
@@ -187,23 +194,136 @@ public final class HtmlTranslator implements AutoCloseable
 		int prevPos = 0;
 		for(final int p: splits)
 		{
-		    		    final var chunk = rendered.substring(prevPos, p);
+		    final var chunk = rendered.substring(prevPos, p);
 		    chap.addAll(Arrays.asList(chunk.split("\n")));
 		    output.put(getChapterFileName(chapNum), chap );
 		    chapNum++;
 		    chap = new ArrayList<>();
 		    prevPos = p;
 		}
-				    		    final var chunk = rendered.substring(prevPos);
-		    chap.addAll(Arrays.asList(chunk.split("\n")));
-
-
+		final var chunk = rendered.substring(prevPos);
+		chap.addAll(Arrays.asList(chunk.split("\n")));
+		break;
+	    }
+	    case PLANTUML:
+		chap.addAll(renderPlantUml(s));
+		break;
+	    case METAPOST:
+		chap.addAll(renderMetapost(s));
+		break;
+	    case GNUPLOT:
+		chap.addAll(renderGnuPlot(s));
 		break;
 	    }
 	}
-
-    }
 	output.put("chap" + chapNum, chap);
+    }
+
+    /**
+     * Compiles a PlantUML section and returns the resulting HTML as a
+     * list of lines.
+     *
+     * <p>The section source is compiled through the {@link PlantUml}
+     * facade. The resulting SVG is wrapped in a
+     * {@code <div class="plantuml-svg">}. If the section has a label,
+     * it is set as the {@code id} attribute on the wrapper div. If the
+     * section has a caption, it is rendered from Markdown and placed
+     * below the SVG in a {@code <div class="plantuml-caption">}.</p>
+     *
+     * @param s the PlantUML section; must not be {@code null}
+     * @return the HTML lines for this section; never {@code null}
+     */
+    private List<String> renderPlantUml(Section s)
+    {
+	final var result = new ArrayList<String>();
+	final var source = requireNonNullElse(s.getSource(), Collections.<String>emptyList());
+	final var plantUml = new PlantUml(compiler, source);
+	if (!plantUml.compile())
+	{
+	    result.add("<div class=\"plantuml-svg\"><p>PlantUML compilation failed</p></div>");
+	    return result;
+	}
+	final var svgLines = plantUml.getSvg();
+	final var label = s.getLabel();
+	final var idAttr = (label != null && !label.trim().isEmpty()) ? " id=\"" + markdown.escape(label.trim()) + "\"" : "";
+	result.add("<div class=\"plantuml-svg\"" + idAttr + ">");
+	if (svgLines != null)
+	    result.addAll(svgLines);
+	result.add("</div>");
+	final var caption = s.getCaption();
+	if (caption != null && !caption.isEmpty())
+	{
+	    final var captionText = caption.stream().collect(joining("\n"));
+	    final var renderedCaption = markdown.parse(captionText);
+	    result.add("<div class=\"plantuml-caption\">");
+	    result.addAll(Arrays.asList(renderedCaption.split("\n")));
+	    result.add("</div>");
+	}
+	return result;
+    }
+
+    /**
+     * Compiles a MetaPost section and returns the resulting HTML as a
+     * list of lines.
+     *
+     * <p>Currently a stub. The section source will be compiled through
+     * the {@link Metapost} facade, the resulting PDF converted to SVG,
+     * and the SVG embedded inline. The HTML structure mirrors that of
+     * {@link #renderPlantUml(Section)}.</p>
+     *
+     * @param s the MetaPost section; must not be {@code null}
+     * @return the HTML lines for this section; never {@code null}
+     */
+    private List<String> renderMetapost(Section s)
+    {
+	final var result = new ArrayList<String>();
+	final var label = s.getLabel();
+	final var idAttr = (label != null && !label.trim().isEmpty()) ? " id=\"" + markdown.escape(label.trim()) + "\"" : "";
+	result.add("<div class=\"metapost-svg\"" + idAttr + ">");
+	result.add("<p>MetaPost figure (SVG conversion not yet implemented)</p>");
+	result.add("</div>");
+	final var caption = s.getCaption();
+	if (caption != null && !caption.isEmpty())
+	{
+	    final var captionText = caption.stream().collect(joining("\n"));
+	    final var renderedCaption = markdown.parse(captionText);
+	    result.add("<div class=\"metapost-caption\">");
+	    result.addAll(Arrays.asList(renderedCaption.split("\n")));
+	    result.add("</div>");
+	}
+	return result;
+    }
+
+    /**
+     * Compiles a GNUPlot section and returns the resulting HTML as a
+     * list of lines.
+     *
+     * <p>Currently a stub. The section source will be compiled through
+     * the {@link GNUPlot} facade, the resulting PDF converted to SVG,
+     * and the SVG embedded inline. The HTML structure mirrors that of
+     * {@link #renderPlantUml(Section)}.</p>
+     *
+     * @param s the GNUPlot section; must not be {@code null}
+     * @return the HTML lines for this section; never {@code null}
+     */
+    private List<String> renderGnuPlot(Section s)
+    {
+	final var result = new ArrayList<String>();
+	final var label = s.getLabel();
+	final var idAttr = (label != null && !label.trim().isEmpty()) ? " id=\"" + markdown.escape(label.trim()) + "\"" : "";
+	result.add("<div class=\"gnuplot-svg\"" + idAttr + ">");
+	result.add("<p>GNUPlot chart (SVG conversion not yet implemented)</p>");
+	result.add("</div>");
+	final var caption = s.getCaption();
+	if (caption != null && !caption.isEmpty())
+	{
+	    final var captionText = caption.stream().collect(joining("\n"));
+	    final var renderedCaption = markdown.parse(captionText);
+	    result.add("<div class=\"gnuplot-caption\">");
+	    result.addAll(Arrays.asList(renderedCaption.split("\n")));
+	    result.add("</div>");
+	}
+	return result;
     }
 
     /**
@@ -227,8 +347,8 @@ public final class HtmlTranslator implements AutoCloseable
 	switch(ref.getType())
 	{
 	case REGULAR: {
-	    	    final var id = refIds.get(ref.getRef().trim());
-		    	    final var chap = refChapNums.get(ref.getRef().trim());
+	    final var id = refIds.get(ref.getRef().trim());
+	    final var chap = refChapNums.get(ref.getRef().trim());
 	    final var res = refs.get(ref.getRef().trim());
 	    if (res == null)
 		throw new IllegalArgumentException("Unknown reference: " + ref.getRef());
@@ -315,7 +435,7 @@ public final class HtmlTranslator implements AutoCloseable
 	    return String.valueOf(h1Num) + "." + String.valueOf(h2Num) + " ";
 	case 3:
 	    h3Num++;
-	    	    return String.valueOf(h1Num) + "." + String.valueOf(h2Num) + "." + h3Num + " ";
+	    return String.valueOf(h1Num) + "." + String.valueOf(h2Num) + "." + h3Num + " ";
 	default:
 	    throw new RuntimeException("Unsupported heading level: " + level);
 	}
@@ -328,8 +448,8 @@ public final class HtmlTranslator implements AutoCloseable
      * <p>This method walks through every section and uses a dedicated
      * {@link HtmlTarget} instance to extract labels from headings,
      * math blocks, and bibliography items. Non-Markdown sections
-     * (listings, equations, MetaPost, GNUPlot) are also processed to
-     * assign numbers and register their labels.</p>
+     * (listings, equations, MetaPost, GNUPlot, PlantUML) are also
+     * processed to assign numbers and register their labels.</p>
      */
     void fillRefs()
     {
@@ -358,21 +478,21 @@ public final class HtmlTranslator implements AutoCloseable
 			h2Num.set(h2Num.get() + 1);
 			return null;
 		    }
-		    		    if (level == 3)
+		    if (level == 3)
 		    {
 			h3Num.set(h3Num.get() + 1);
 			return null;
 		    }
-				    return null;
+		    return null;
 		}
 		@Override public String render(MathBlockDefinition math)
 		{
 		    if (requireNonNullElse(math.getLabel(), "").isEmpty())
 			return "";
 		    refs.put(math.getLabel().trim(), h1Num.toString() + "." + eqNum.toString());
-									refIds.put(math.getLabel().trim(), getRandomId(ID_LEN));
-						refChapNums.put(math.getLabel().trim(), Integer.valueOf(h1Num.get()));
-						eqNum.set(eqNum.get() + 1);
+		    refIds.put(math.getLabel().trim(), getRandomId(ID_LEN));
+		    refChapNums.put(math.getLabel().trim(), Integer.valueOf(h1Num.get()));
+		    eqNum.set(eqNum.get() + 1);
 		    return "";
 		}
 		@Override public String render(Label label)
@@ -381,18 +501,18 @@ public final class HtmlTranslator implements AutoCloseable
 			return "";
 		    final String v;
 		    if (h2Num.get() == 0 && h3Num.get() == 0)
-v = h1Num.toString(); else
-		    		    if (h3Num.get() == 0)
-v = h1Num.toString() + "." + h2Num.toString(); else
-v = h1Num.toString() + "." + h2Num.toString() + "." + h3Num.toString();
-				    			refs.put(label.getLabel().trim(), v);
-						refIds.put(label.getLabel().trim(), v);
-						refChapNums.put(label.getLabel().trim(), Integer.valueOf(h1Num.get()));
-			return "";
+			v = h1Num.toString(); else
+		    if (h3Num.get() == 0)
+			v = h1Num.toString() + "." + h2Num.toString(); else
+			v = h1Num.toString() + "." + h2Num.toString() + "." + h3Num.toString();
+		    refs.put(label.getLabel().trim(), v);
+		    refIds.put(label.getLabel().trim(), v);
+		    refChapNums.put(label.getLabel().trim(), Integer.valueOf(h1Num.get()));
+		    return "";
 		}
 	    };
 
-		for(final Section s: requireNonNullElse(publ.getSections(), new ArrayList<Section>()))
+	for(final Section s: requireNonNullElse(publ.getSections(), new ArrayList<Section>()))
 	{
 	    switch(requireNonNullElse(s.getType(), SectionType.MARKDOWN))
 	    {
@@ -404,20 +524,21 @@ v = h1Num.toString() + "." + h2Num.toString() + "." + h3Num.toString();
 		    refs.put(s.getLabel().trim(), h1Num.toString() + "." + listNum.toString());
 		listNum.set(listNum.get() + 1);
 		break;
-			    case METAPOST:
+	    case METAPOST:
 	    case GNUPLOT:
+	    case PLANTUML:
 		if (!requireNonNullElse(s.getLabel(), "").trim().isEmpty())
 		    refs.put(s.getLabel().trim(), h1Num.toString() + "." + pictNum.toString());
 		pictNum.set(pictNum.get() + 1);
 		break;
-			    case EQUATION:
+	    case EQUATION:
 		if (!requireNonNullElse(s.getLabel(), "").trim().isEmpty())
 		    refs.put(s.getLabel().trim(), h1Num.toString() + "." + eqNum.toString());
 		eqNum.set(eqNum.get() + 1);
 		break;
 	    }
 	}
-		biblio.putAll(m.biblio);
+	biblio.putAll(m.biblio);
     }
 
     /**
