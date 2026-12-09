@@ -54,7 +54,7 @@ public final class Args
             names = { "--templ", "-t" },
             description = "Use the given template",
             arity = 1,
-            required = true)
+            required = false)
         String templ;
 
         /** Whether to use directory loader. */

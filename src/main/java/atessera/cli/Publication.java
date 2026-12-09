@@ -38,10 +38,10 @@ final class Publication
 	    throw new IllegalArgumentException ("Directory loader can't be used in conjunction with files scanning");
 	this.args = args;
 	final var templ = new HashMap<String, List<String>>();
-	templ.put(EngineFactory.PUBLICATION, readJavaResource(getClass(), args.templ + ".vm"));
-	templ.put("plantuml.vm", readJavaResource(getClass(), "publication-plantuml.vm"));
-	templ.put(EngineFactory.METAPOST, readJavaResource(getClass(), "publication-metapost.vm"));
-	templ.put(EngineFactory.GNUPLOT, readJavaResource(getClass(), "publication-gnuplot.vm"));
+	templ.put(EngineFactory.PUBLICATION, readJavaResource(getClass(), "publ-" + requireNonNullElse(args.templ, "article-2col-ru") + "-main.vm"));
+	templ.put("plantuml.vm", readJavaResource(getClass(), "publ-plantuml.vm"));
+	templ.put(EngineFactory.METAPOST, readJavaResource(getClass(), "publ-metapost.vm"));
+	templ.put(EngineFactory.GNUPLOT, readJavaResource(getClass(), "publ-gnuplot.vm"));
 	this.engineFactory = new EngineFactory(templ);
     }
 
