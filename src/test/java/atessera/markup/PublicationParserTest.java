@@ -107,13 +107,14 @@ public class PublicationParserTest
 	assertEquals("Second", publ.getSubtitle());
     }
 
-    @Test public void titleWithoutText()
+    @Test public void titleKeywordWithoutValueIsNotAHeader()
     {
+	// "TITLE" alone does not match "TITLE <text>", so it is ignored
+	// during the states phase.
 	final var publ = PublicationParser.parsePublication(List.of(
 	    "TITLE"
 	));
-	assertNotNull(publ.getTitle());
-	assertTrue(publ.getTitle().isEmpty());
+	assertNull(publ.getTitle());
     }
 
     @Test public void unknownTypeIsNull()
