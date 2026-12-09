@@ -155,8 +155,98 @@ The `atessera.util` package contains low-level helpers:
 The `atessera.markup` package provides line-oriented parsing. Its
 `TextStateParser` is a reusable two-phase state machine. `PresentationParser`
 parses presentation files with `FRAME BEGIN` and `FRAME END` markers.
+`PublicationParser` parses publication files with `SECTION BEGIN` and
+`SECTION END` markers and assembles a `PublicationContent` model.
 `PublicationDirLoader` loads a publication from a directory of source files.
 `SmartLines` parses Dockerfile-style bracketed argument lists.
+
+#### 4.5.1 Presentation parsing
+
+`PresentationParser` parses a single presentation file into a
+`PresentationContent` model.
+
+A presentation file consists of optional global headers followed by a
+sequence of frames. Each frame is delimited by `FRAME BEGIN` and `FRAME END`
+markers.
+
+Global headers must appear before the first `FRAME BEGIN` line and include:
+
+- `TITLE <lang> <text>` — presentation title; `<lang>` is a two-letter
+  uppercase language code such as `EN` or `RU`.
+- `SUBTITLE <text>` — presentation subtitle.
+- `AUTHORS <text>` — comma-separated authors.
+- `INSTITUTE <text>` — institute name.
+- `DATE <text>` — date string.
+- `THEME <text>` — Beamer theme name.
+- `OUTPUT <text>` — output file name.
+
+Each frame starts with `FRAME BEGIN [type]` and ends with `FRAME END`. The
+optional `type` is a case-insensitive `FrameType` name such as `MARKDOWN`,
+`LATEX`, `METAPOST`, `GNUPLOT`, `PLANTUML`, `LISTING`, `EQUATION`, or a
+Graphviz layout. If the type is omitted or unrecognised, `MARKDOWN` is used
+by default.
+
+Within a frame, optional metadata lines may appear before source content:
+
+- `TITLE <text>` — frame title.
+- `SUBTITLE <text>` — frame subtitle.
+- `LABEL <text>` — cross-reference label.
+- `LISTING_LANG <text>` — programming language for listing frames.
+
+The first line inside a frame that does not match any metadata keyword ends
+the metadata section. That line and all subsequent lines until `FRAME END`
+form the frame source content.
+
+#### 4.5.2 Publication parsing
+
+`PublicationParser` is the publication counterpart of `PresentationParser`.
+It uses the same line-oriented, two-phase state-machine approach from
+`TextStateParser` and parses a single publication file into a
+`PublicationContent` model.
+
+A publication file consists of optional global headers followed by a
+sequence of sections. Each section is delimited by `SECTION BEGIN` and
+`SECTION END` markers.
+
+Global headers must appear before the first `SECTION BEGIN` line and may
+include:
+
+- `TYPE <type>` — publication type; one of the `PublicationContent.Type`
+  names such as `GRADUATION_WORK`, `COURSE_WORK`, `PAPER`, `THESIS`, or
+  `BOOK`.
+- `OUTPUT <file>` — output file name.
+- `TITLE <text>` — publication title.
+- `SUBTITLE <text>` — publication subtitle.
+- `AUTHORS <text>` — authors string.
+- `DATE <text>` — publication date.
+- `LOCATION <text>` — publication location.
+- `PUBLISHED <text>` — where or how the work was published.
+- `ORG <text>` — organization associated with the publication.
+- `KEYWORDS <text>` — indexing keywords.
+- `ISBN <text>`, `COPYRIGHT <text>`, `UDK <text>`, `BBK <text>` — publication
+  metadata.
+- `BOOK-TYPE <text>` — book binding or format.
+- `TITLE-PAGE-TOP-NOTE <text>` and `TITLE-PAGE-BOTTOM-NOTE <text>` — title
+  page notes.
+
+All global headers are optional. Empty lines between headers are ignored.
+
+Each section starts with `SECTION BEGIN [type]` and ends with `SECTION END`.
+The optional `type` is a case-insensitive `PublicationContent.SectionType`
+name such as `MARKDOWN`, `LATEX`, `EQUATION`, `TABLE`, `LISTING`,
+`METAPOST`, `GNUPLOT`, `PLANTUML`, or a Graphviz layout. If the type is
+omitted or unrecognised, `MARKDOWN` is used by default.
+
+Within a section, optional metadata lines may appear before source content:
+
+- `ID <text>` — section identifier used for cross-referencing.
+- `LABEL <text>` — LaTeX label for the section.
+- `LISTING_LANG <text>` — programming language for listing sections.
+- `CAPTION <text>` — caption text for the section.
+
+The first line inside a section that does not match any metadata keyword ends
+the metadata section. That line and all subsequent lines until `SECTION END`
+form the section source content.
 
 The `atessera.templ` package generates source files through Apache Velocity.
 `EngineFactory` configures an in-memory template repository. Template classes
@@ -176,13 +266,18 @@ application entry point. `Args` defines the `publ` and `pres` subcommands.
 
 ### 5.1 Publication Workflow
 
-1. The publication directory contains an optional `INFO.txt` and source files
-   such as Markdown, LaTeX, equation, listing, MetaPost, GNUPlot, and PlantUML.
-2. `PublicationDirLoader` assembles a `PublicationContent`.
-3. `atessera.publ.TexTranslator` translates the content into LaTeX through
+1. A publication can be described either by a directory of source files
+   loaded by `PublicationDirLoader`, or by a single line-oriented publication
+   file parsed by `PublicationParser`.
+2. The directory form contains an optional `INFO.txt` and source files such
+   as Markdown, LaTeX, equation, listing, MetaPost, GNUPlot, and PlantUML.
+   The single-file form contains global headers and sections delimited by
+   `SECTION BEGIN` and `SECTION END`.
+3. The loader or parser assembles a `PublicationContent`.
+4. `atessera.publ.TexTranslator` translates the content into LaTeX through
    `PublicationTemplate`.
-4. `PdfLatex` compiles the LaTeX into PDF.
-5. For web output, `HtmlTranslator` produces HTML chapter files.
+5. `PdfLatex` compiles the LaTeX into PDF.
+6. For web output, `HtmlTranslator` produces HTML chapter files.
 
 ### 5.2 Presentation Workflow
 
