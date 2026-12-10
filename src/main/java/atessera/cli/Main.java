@@ -8,10 +8,10 @@ package atessera.cli;
  *
  * <p>This class parses the command-line arguments through {@link Args},
  * selects the requested subcommand, and delegates the actual work to either
- * {@link Presentation} for {@code pres} or {@link Publication} for
- * {@code publ}. The process exits with the code returned by the selected
- * subcommand, or with {@code 1} when argument parsing fails or an unexpected
- * error occurs.</p>
+ * {@link Presentation} for {@code pres}, {@link Publication} for
+ * {@code publ}, or {@link Html} for {@code html}. The process exits with
+ * the code returned by the selected subcommand, or with {@code 1} when
+ * argument parsing fails or an unexpected error occurs.</p>
  */
 public class Main
 {
@@ -32,6 +32,9 @@ public class Main
                 break;
             case "publ":
                 System.exit(new Publication(args.publication).run());
+                break;
+            case "html":
+                System.exit(new Html(args.html).run());
                 break;
             }
         }

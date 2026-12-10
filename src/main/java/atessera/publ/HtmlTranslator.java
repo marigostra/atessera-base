@@ -87,7 +87,7 @@ import static atessera.util.IdStr.*;
  * EngineFactory factory = new EngineFactory(templates);
  * try (HtmlTranslator translator = new HtmlTranslator(factory, content)) {
  *     translator.translate();
- *     // Access results via translator.output
+ *     // Access results via translator.getOutput()
  * }
  * }</pre>
  *
@@ -176,17 +176,32 @@ public class HtmlTranslator implements AutoCloseable
     }
 
     /**
+     * Returns the generated HTML output.
+     *
+     * <p>The returned map is a read-only view. Keys are chapter file names
+     * (e.g. {@code "Introduction.html"}, {@code "Chapter1.html"}), values
+     * are lists of HTML lines.</p>
+     *
+     * @return the generated HTML output, keyed by file name; never
+     *         {@code null}
+     */
+    public Map<String, List<String>> getOutput()
+    {
+	return Collections.unmodifiableMap(output);
+    }
+
+    /**
      * Performs the full two-pass translation, populating the
      * {@link #output} map.
      *
-     * <p>After this method returns, {@link #output} contains the
+     * <p>After this method returns, {@link #getOutput()} contains the
      * rendered HTML for each chapter, keyed by file name.</p>
      *
      * @throws IOException          if an I/O error occurs
      * @throws IllegalArgumentException if an unknown reference or citation
      *         key is encountered
      */
-    void translate() throws IOException
+    public void translate() throws IOException
     {
 	refs.clear();
 	fillRefs();

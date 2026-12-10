@@ -9,14 +9,14 @@ import com.beust.jcommander.*;
 /**
  * Command-line arguments for the Alpha Tessera Base tool.
  * <p>
- * Uses JCommander for parsing and supports two subcommands:
- * {@code publ} for compiling publications and {@code pres} for
- * compiling presentations.
+ * Uses JCommander for parsing and supports three subcommands:
+ * {@code publ} for compiling publications, {@code pres} for
+ * compiling presentations, and {@code html} for generating HTML.
  * </p>
  */
 public final class Args
 {
-    /** The parsed command name ({@code "publ"} or {@code "pres"}). */
+    /** The parsed command name ({@code "publ"}, {@code "pres"}, or {@code "html"}). */
     String command;
 
     /** Publication subcommand parameters. */
@@ -24,6 +24,9 @@ public final class Args
 
     /** Presentation subcommand parameters. */
     final Presentation presentation = new Presentation();
+
+    /** HTML generation subcommand parameters. */
+    final Html html = new Html();
 
     /**
      * Parameters for the {@code publ} subcommand.
@@ -190,6 +193,59 @@ public final class Args
         List<String> files;
     }
 
+    /**
+     * Parameters for the {@code html} subcommand.
+     * <p>
+     * The {@code html} command generates HTML chapter files from a
+     * publication. It mirrors the publication input handling of the
+     * {@code publ} command: a directory loader or single publication files
+     * may be used, with optional scanning of files by a regular expression.
+     * </p>
+     */
+    @Parameters(
+        commandNames = { "html" },
+        commandDescription = "Generate HTML for a publication")
+    static final class Html
+    {
+        /** The output directory. */
+        @Parameter(
+            names = { "--out", "-o" },
+            description = "The output directory",
+            arity = 1,
+            required = false)
+        String outDir;
+
+        /** The template to use. */
+        @Parameter(
+            names = { "--templ", "-t" },
+            description = "Use the given template",
+            arity = 1,
+            required = false)
+        String templ;
+
+        /** Whether to use directory loader. */
+        @Parameter(
+            names = { "--dir", "-d" },
+            description = "Use directory loader",
+            required = false)
+        boolean dirLoader;
+
+        /** The regexp to scan files for generation. */
+        @Parameter(
+            names = { "--scan", "-s" },
+            description = "Search the files containing the given regexp to generate HTML",
+            arity = 1,
+            required = false)
+        String scan;
+
+        /** The list of input files. */
+        @Parameter(
+            description = "FILE1 []FILE2 [...]",
+            variableArity = true,
+            required = true)
+        List<String> files;
+    }
+
     /** Whether to print the help screen and exit. */
     @Parameter(
         names = {"-h", "--help"},
@@ -211,6 +267,7 @@ public final class Args
             .addObject(a)
             .addCommand(a.publication)
             .addCommand(a.presentation)
+            .addCommand(a.html)
             .build();
         cmd.parse(args);
         a.command = cmd.getParsedCommand();
