@@ -29,7 +29,12 @@ import static atessera.json.PublicationContent.*;
  *
  * <p>Supported source file extensions are {@code MD}, {@code TEX},
  * {@code EQ}, {@code LST}, {@code UML}, {@code PLOT}, {@code MP},
- * {@code DOT}, {@code PY}, {@code JAVA}, {@code C}, and {@code CPP}.</p>
+ * {@code DOT}, {@code PY}, {@code JAVA}, and {@code PUBL}.</p>
+ *
+ * <p>Files with the {@code PUBL} extension are parsed as Alpha Tessera
+ * publication files using {@link PublicationParser} with header processing
+ * disabled. Every section produced by the parser is inserted into the
+ * publication at the sorted position of the {@code .publ} file.</p>
  */
 public final class PublicationDirLoader
 {
@@ -49,7 +54,7 @@ public final class PublicationDirLoader
 	ABSTRACT_MD = "abstract.md",
 	ABSTRACT_TEX = "abstract.tex";
 
-    static final Set<String> EXT = new HashSet<>(Arrays.asList("MD", "TEX", "EQ", "LST", "UML", "PLOT", "MP", "DOT", "PY", "JAVA"));
+    static final Set<String> EXT = new HashSet<>(Arrays.asList("MD", "TEX", "EQ", "LST", "UML", "PLOT", "MP", "DOT", "PY", "JAVA", "PUBL"));
     final Path publDir;
 
     /**
@@ -101,15 +106,7 @@ public final class PublicationDirLoader
 	    });
 	final var c = new PublicationContent();
 	c.setSections(entries.stream()
-		      .map(e -> {
-			      final var s = new Section();
-			      s.setType(e.type);
-			      s.setLabel(e.label);
-			      s.setListingLang(e.listingLang);
-			      s.setSource(e.text);
-			      s.setCaption(Arrays.asList(e.caption));
-			      return s;
-			  })
+		      .flatMap(e -> e.sections.stream())
 		      .toList());
 	c.setAbs(readAbstract());
 	readInfo(publDir.resolve("INFO.txt"), c);
@@ -198,22 +195,36 @@ public final class PublicationDirLoader
     
     /**
      * A single source file discovered while walking the publication
-     * directory, along with its extracted metadata and text.
+     * directory, along with the sections it produces.
+     *
+     * <p>For {@code PUBL} files the sections are obtained by parsing the
+     * file with {@link PublicationParser} in headers-disabled mode. All
+     * other supported files produce exactly one section.</p>
      */
     static private final class Entry
     {
 	final Path path;
-	final String fileName, label, listingLang, caption;
-	final SectionType type;
-	final List<String> text;
+	final List<Section> sections;
+
 	Entry(Path path, List<String> text)
 	{
 	    this.path = requireNonNull(path, "path can't be null");
-	    this.fileName = path.getFileName().toString();
+	    final var fileName = path.getFileName().toString();
 	    final var m = PAT_FILE_NAME.matcher(fileName);
 	    if (!m.find())
 		throw new IllegalArgumentException("Illegal file name: " + fileName);
-	    switch(m.group(3).toUpperCase())
+	    final var ext = m.group(3).toUpperCase();
+	    if (ext.equals("PUBL"))
+	    {
+		final var parsed = PublicationParser.parsePublication(
+		    text == null?List.<String>of():text, false);
+		this.sections = parsed.getSections() == null?
+		    List.of():List.copyOf(parsed.getSections());
+		return;
+	    }
+	    final SectionType type;
+	    final String listingLang;
+	    switch(ext)
 	    {
 	    case "MD":
 		type = SectionType.MARKDOWN;
@@ -221,41 +232,41 @@ public final class PublicationDirLoader
 		break;
 	    case "TEX":
 		type = SectionType.LATEX;
-				listingLang = null;
+		listingLang = null;
 		break;
 	    case "EQ":
 		type = SectionType.EQUATION;
-				listingLang = null;
+		listingLang = null;
 		break;
 	    case "LST":
 		type = SectionType.LISTING;
-				listingLang = null;
+		listingLang = null;
 		break;
 	    case "MP":
 		type = SectionType.METAPOST;
-				listingLang = null;
+		listingLang = null;
 		break;
 	    case "UML":
 		type = SectionType.PLANTUML;
-				listingLang = null;
+		listingLang = null;
 		break;
 	    case "PLOT":
 		type = SectionType.GNUPLOT;
-				listingLang = null;
+		listingLang = null;
 		break;
 	    case "DOT":
 		type = SectionType.GRAPHVIZ_DOT;
-				listingLang = null;
+		listingLang = null;
 		break;
-			    case "PY":
-						type = SectionType.LISTING;
-						listingLang = "Python";
-						break;
+	    case "PY":
+		type = SectionType.LISTING;
+		listingLang = "Python";
+		break;
 	    case "JAVA":
 		type = SectionType.LISTING;
 		listingLang = "Java";
 		break;
-			    case "C":
+	    case "C":
 		type = SectionType.LISTING;
 		listingLang = "C";
 		break;
@@ -266,37 +277,44 @@ public final class PublicationDirLoader
 	    default:
 		throw new IllegalArgumentException("Unknown file extension: " + fileName);
 	    }
-	    	    if (m.group(2) != null)
-		label = m.group(2).trim(); else
-		label = null;
-	    //Extracting the caption and saving the text
+	    final String label = m.group(2) != null?m.group(2).trim():null;
+	    final List<String> sectionText;
+	    final String caption;
 	    if (text != null)
 	    {
 		if (type != SectionType.MARKDOWN && type != SectionType.LATEX)
 		{
-		    this.text = text.stream()
+		    sectionText = text.stream()
 		    .filter(s -> !PAT_LISTING_CAPTION.matcher(s).find())
 		    .toList();
-		final var cap = text.stream()
-		.map(s -> {
-			final var mat = PAT_LISTING_CAPTION.matcher(s);
-			if (!mat.find())
-			    return "";
-			return mat.group(1).trim();
-		    })
-		.filter(s -> !s.isEmpty())
-		.findFirst();
-		this.caption = cap.isPresent()?cap.get():null;
+		    final var cap = text.stream()
+		    .map(s -> {
+			    final var mat = PAT_LISTING_CAPTION.matcher(s);
+			    if (!mat.find())
+				return "";
+			    return mat.group(1).trim();
+			})
+		    .filter(s -> !s.isEmpty())
+		    .findFirst();
+		    caption = cap.isPresent()?cap.get():null;
 		} else
 		{
-		    		this.text = text;
-		    this.caption = null;
+		    sectionText = text;
+		    caption = null;
 		}
 	    } else
-		  {
-      this.text = Arrays.asList();
-      this.caption = null;
-  }
+	    {
+		sectionText = Arrays.asList();
+		caption = null;
+	    }
+	    final var section = new Section();
+	    section.setType(type);
+	    section.setLabel(label);
+	    section.setListingLang(listingLang);
+	    section.setSource(sectionText);
+	    section.setCaption(Arrays.asList(caption));
+	    this.sections = List.of(section);
 	}
     }
 }
+
