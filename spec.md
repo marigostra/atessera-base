@@ -307,6 +307,77 @@ SECTION END
 This input produces the sections `MARKDOWN`, `LATEX`, `MARKDOWN`, `GNUPLOT`,
 and `MARKDOWN`, in that order.
 
+#### 4.5.3 Directory publication loading
+
+`PublicationDirLoader` loads a publication from a directory of source files
+into a `PublicationContent` model.
+
+The loader recursively walks the configured directory, selects regular files
+whose names match the supported file-name pattern, reads their text, sorts
+them by path, and assembles the resulting sections in sorted order.
+
+Supported source file extensions are:
+
+- `MD` — Markdown section.
+- `TEX` — LaTeX section.
+- `EQ` — equation section.
+- `LST` — listing section.
+- `MP` — MetaPost section.
+- `UML` — PlantUML section.
+- `PLOT` — GNUPlot section.
+- `DOT` — Graphviz dot section.
+- `PY` — listing section with `listingLang` set to `Python`.
+- `JAVA` — listing section with `listingLang` set to `Java`.
+- `PUBL` — Alpha Tessera publication file parsed with
+  `PublicationParser` in headers-disabled mode.
+
+Files named `abstract.md` and `abstract.tex` are not treated as regular body
+sections. They are handled specially by `readAbstract()`: if `abstract.md`
+exists, it becomes a Markdown abstract section; otherwise, if `abstract.tex`
+exists, it becomes a LaTeX abstract section; otherwise the abstract is
+`null`.
+
+An optional `INFO.txt` file in the publication directory is processed by
+`readInfo()`. Recognized metadata lines are:
+
+- `TITLE <text>`
+- `AUTHORS <text>`
+- `DATE <text>`
+- `LOCATION <text>`
+- `BOOK-TYPE <text>`
+- `TITLE-PAGE-TOP-NOTE <text>`
+- `TITLE-PAGE-BOTTOM-NOTE <text>`
+
+Each matching line updates the corresponding field on the resulting
+`PublicationContent`.
+
+Internally, every discovered file is wrapped in an `Entry`. A `PUBL` entry is
+parsed with `PublicationParser.parsePublication(lines, false)`, and every
+section produced by the parser becomes part of the publication at the sorted
+position of the `.publ` file. Every other supported file produces exactly one
+`Section`.
+
+For a non-`PUBL` file, the file-name pattern may carry an optional label
+after a hyphen, for example `intro-label.md`; that label is stored as the
+section label. For section types other than `MARKDOWN` and `LATEX`, lines
+matching the listing-caption pattern are removed from the section source, and
+the first caption found becomes the section caption.
+
+The main structural elements of `PublicationDirLoader` are:
+
+- Static patterns: `PAT_FILE_NAME`, `PAT_TITLE`, `PAT_AUTHORS`, `PAT_DATE`,
+  `PAT_LOCATION`, `PAT_BOOK_TYPE`, `PAT_TITLE_PAGE_TOP_NOTE`,
+  `PAT_TITLE_PAGE_BOTTOM_NOTE`, `PAT_X_HEADER`, and
+  `PAT_LISTING_CAPTION`.
+- Static constants: `ABSTRACT_MD`, `ABSTRACT_TEX`, and the extension set
+  `EXT`.
+- Instance field: `publDir`.
+- Constructor `PublicationDirLoader(Path publDir)`.
+- Method `load()`.
+- Method `readAbstract()`.
+- Static method `readInfo(Path path, PublicationContent cont)`.
+- Private nested class `Entry`.
+
 The `atessera.templ` package generates source files through Apache Velocity.
 `EngineFactory` configures an in-memory template repository. Template classes
 include `PublicationTemplate`, `PresentationTemplate`, `MetapostTemplate`,
@@ -476,3 +547,4 @@ renderers, and compilation task construction.
   inline SVG embedding in `HtmlTranslator` requires PDF-to-SVG conversion,
   either by extending the facades or by adding a conversion step in the
   HTML translation methods.
+
