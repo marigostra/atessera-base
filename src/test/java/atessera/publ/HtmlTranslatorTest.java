@@ -11,19 +11,39 @@ import java.io.*;
 
 import atessera.json.PublicationContent;
 import atessera.json.PublicationContent.*;
+import atessera.templ.EngineFactory;
 
 /**
  * Tests for {@link HtmlTranslator}.
  *
  * <p>Uses a test-specific subclass that overrides
- * {@link HtmlTranslator#renderPlantUml(Section)} to return a fixed
- * string, avoiding any dependency on external tools.</p>
+ * {@link HtmlTranslator#renderPlantUml(Section)},
+ * {@link HtmlTranslator#renderMetapost(Section)}, and
+ * {@link HtmlTranslator#renderGnuPlot(Section)} to return fixed strings,
+ * avoiding any dependency on external tools. An empty
+ * {@link EngineFactory} is passed to the constructor because the tests do
+ * not actually invoke PlantUML, MetaPost, or GNUPlot, so no Velocity
+ * templates need to be loaded.</p>
  */
 public class HtmlTranslatorTest
 {
     /**
+     * Creates an {@link EngineFactory} without any Velocity templates.
+     *
+     * <p>This is sufficient for tests because the overridden rendering
+     * methods never use the factory.</p>
+     *
+     * @return a new empty engine factory
+     */
+    private static EngineFactory makeEngineFactory()
+    {
+        return new EngineFactory(new HashMap<String, List<String>>());
+    }
+
+    /**
      * A testable subclass of {@link HtmlTranslator} that replaces the
-     * PlantUML compilation step with a fixed placeholder string.
+     * PlantUML, MetaPost, and GNUPlot compilation steps with fixed
+     * placeholder strings.
      *
      * <p>This allows the tests to run without PlantUML, MetaPost, or
      * GNUPlot installed in the environment.</p>
@@ -32,7 +52,7 @@ public class HtmlTranslatorTest
     {
         TestableHtmlTranslator(PublicationContent publ) throws IOException
         {
-            super(publ);
+            super(makeEngineFactory(), publ);
         }
 
         @Override
@@ -137,10 +157,18 @@ public class HtmlTranslatorTest
     // ---- Construction ----
 
     @Test
-    public void constructorWithNullThrows() throws IOException
+    public void constructorWithNullEngineFactoryThrows() throws IOException
+    {
+        final var publ = new PublicationContent();
+        assertThrows(NullPointerException.class, () ->
+            new HtmlTranslator(null, publ));
+    }
+
+    @Test
+    public void constructorWithNullPublicationThrows() throws IOException
     {
         assertThrows(NullPointerException.class, () ->
-            new TestableHtmlTranslator(null));
+            new HtmlTranslator(makeEngineFactory(), null));
     }
 
     @Test

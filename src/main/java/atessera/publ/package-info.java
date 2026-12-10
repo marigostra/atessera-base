@@ -28,7 +28,10 @@
  *       working cross-references, auto-numbered headings, and citation
  *       support. Uses a two-pass algorithm: the first pass collects all
  *       labels and reference targets, the second pass renders the content
- *       with resolved links.</dd>
+ *       with resolved links. Non-Markdown graphical sections are rendered
+ *       through the compilation layer after being processed by Velocity
+ *       templates supplied by an {@link atessera.templ.EngineFactory
+ *       EngineFactory}.</dd>
  *
  *   <dt>{@link atessera.publ.BiblioExtractor BiblioExtractor}</dt>
  *   <dd>Utility that scans all Markdown sections of a publication and
@@ -61,7 +64,7 @@
  * List&lt;String&gt; latexSource = tex.translate();
  *
  * // Generate HTML
- * try (HtmlTranslator html = new HtmlTranslator(content)) {
+ * try (HtmlTranslator html = new HtmlTranslator(factory, content)) {
  *     html.translate();
  * }
  * }</pre>
@@ -71,3 +74,4 @@
  * @see atessera.markdown
  */
 package atessera.publ;
+

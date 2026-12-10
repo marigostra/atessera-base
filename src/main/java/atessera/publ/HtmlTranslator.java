@@ -12,6 +12,7 @@ import atessera.json.*;
 import atessera.markdown.*;
 import atessera.markdown.blocks.*;
 import atessera.comp.*;
+import atessera.templ.*;
 
 import static java.util.Objects.*;
 import static java.util.stream.Collectors.*;
@@ -83,7 +84,8 @@ import static atessera.util.IdStr.*;
  *
  * <pre>{@code
  * PublicationContent content = PublicationContent.fromJson(jsonString);
- * try (HtmlTranslator translator = new HtmlTranslator(content)) {
+ * EngineFactory factory = new EngineFactory(templates);
+ * try (HtmlTranslator translator = new HtmlTranslator(factory, content)) {
  *     translator.translate();
  *     // Access results via translator.output
  * }
@@ -102,6 +104,9 @@ public class HtmlTranslator implements AutoCloseable
 
     /** Underlying compiler for running external tools. */
     protected atessera.comp.Compiler compiler = new LocalCompiler();
+
+    /** Factory for obtaining Velocity engine instances for non-Markdown sources. */
+    final EngineFactory engineFactory;
 
     /**
      * The HTML renderer used for the second pass. Overrides several
@@ -157,12 +162,16 @@ public class HtmlTranslator implements AutoCloseable
     /**
      * Constructs a new HTML translator.
      *
-     * @param publ the publication content to translate; must not be
-     *             {@code null}
-     * @throws NullPointerException if {@code publ} is {@code null}
+     * @param engineFactory the Velocity engine factory used to render
+     *                      non-Markdown sources before compilation; must
+     *                      not be {@code null}
+     * @param publ          the publication content to translate; must not be
+     *                      {@code null}
+     * @throws NullPointerException if either argument is {@code null}
      */
-    public HtmlTranslator(PublicationContent publ) throws IOException
+    public HtmlTranslator(EngineFactory engineFactory, PublicationContent publ) throws IOException
     {
+	this.engineFactory = requireNonNull(engineFactory, "engineFactory can't be null");
 	this.publ = requireNonNull(publ, "publ can't be null");
     }
 
@@ -225,8 +234,10 @@ public class HtmlTranslator implements AutoCloseable
      * Compiles a PlantUML section and returns the resulting HTML as a
      * list of lines.
      *
-     * <p>The section source is compiled through the {@link PlantUml}
-     * facade. The resulting SVG is wrapped in a
+     * <p>The section source is first rendered through a
+     * {@link PlantUmlTemplate} using the configured
+     * {@link EngineFactory}. The rendered source is then compiled through
+     * the {@link PlantUml} facade. The resulting SVG is wrapped in a
      * {@code <div class="plantuml-svg">}. If the section has a label,
      * it is set as the {@code id} attribute on the wrapper div. If the
      * section has a caption, it is rendered from Markdown and placed
@@ -239,7 +250,8 @@ public class HtmlTranslator implements AutoCloseable
     {
 	final var result = new ArrayList<String>();
 	final var source = requireNonNullElse(s.getSource(), Collections.<String>emptyList());
-	final var plantUml = new PlantUml(compiler, source);
+	final var renderedSource = new PlantUmlTemplate(engineFactory).setText(source).renderToStringList();
+	final var plantUml = new PlantUml(compiler, renderedSource);
 	if (!plantUml.compile())
 	{
 	    result.add("<div class=\"plantuml-svg\"><p>PlantUML compilation failed</p></div>");
