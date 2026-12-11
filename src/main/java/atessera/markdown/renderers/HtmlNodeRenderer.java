@@ -66,7 +66,7 @@ public abstract class HtmlNodeRenderer implements NodeRenderer
 
 				    		    	    	    if (node instanceof MathDefinition math)
 		writer.raw(renderers.render(math));
-								    				    		    	    	    if (node instanceof MathBlockDefinition math)
+								    if (node instanceof MathBlock math)
 		writer.raw(renderers.render(math));
 	    if (node instanceof AdvImageDefinition advImage)
 		writer.raw(renderers.render(advImage));
@@ -88,7 +88,7 @@ public abstract class HtmlNodeRenderer implements NodeRenderer
 					       Heading.class,
 										       Label.class,
 										       MathDefinition.class,
-										       MathBlockDefinition.class,
+										       MathBlock.class,
 										       Reference.class,
 										       CiteReference.class,
 										       Text.class));

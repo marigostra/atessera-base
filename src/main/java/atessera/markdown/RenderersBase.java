@@ -22,7 +22,7 @@ public class RenderersBase implements Renderers
 	return math != null?math.toString():"";
     }
 
-    @Override public String render(MathBlockDefinition math)
+    @Override public String render(MathBlock math)
     {
 	return math != null?math.toString():"";
     }

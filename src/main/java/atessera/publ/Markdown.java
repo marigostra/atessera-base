@@ -126,7 +126,7 @@ final class Markdown extends LatexTarget
      * @throws IllegalArgumentException if the math block type is
      *         unrecognized
      */
-    @Override public String render(MathBlockDefinition math)
+    @Override public String render(MathBlock math)
     {
 	switch(math.getType())
 	{

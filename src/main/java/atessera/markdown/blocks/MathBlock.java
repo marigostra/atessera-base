@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // Copyright 2024-2026 Michael Pozhidaev <msp@luwrain.org>
 
-package atessera.markdown;
+package atessera.markdown.blocks;
 
 import lombok.*;
 import org.commonmark.node.CustomBlock;
@@ -10,7 +10,7 @@ import org.commonmark.node.CustomBlock;
 @EqualsAndHashCode(callSuper=false)
 @NoArgsConstructor
 @AllArgsConstructor
-public class MathBlockDefinition extends CustomBlock
+public class MathBlock extends CustomBlock
 {
     public enum Type {REGULAR, EQUATION};
     private Type type;

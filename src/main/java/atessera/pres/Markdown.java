@@ -46,7 +46,7 @@ public final class Markdown extends LatexTarget
 	return "$" + math.getText() + "$";
     }
     
-    @Override public String render(MathBlockDefinition math)
+    @Override public String render(MathBlock math)
     {
 	switch(math.getType())
 	{

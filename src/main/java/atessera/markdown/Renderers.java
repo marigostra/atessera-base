@@ -10,7 +10,7 @@ public interface Renderers
     String render(AdvImageDefinition advImage);
     String render(CiteReference citeRef);
     String render(MathDefinition math);
-    String render(MathBlockDefinition math);
+    String render(MathBlock math);
     String renderHeadingOpening(int level);
     String renderHeadingClosing();
     String render(Label label);

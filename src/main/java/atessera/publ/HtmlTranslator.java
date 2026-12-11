@@ -514,7 +514,7 @@ public class HtmlTranslator implements AutoCloseable
 		    }
 		    return null;
 		}
-		@Override public String render(MathBlockDefinition math)
+		@Override public String render(MathBlock math)
 		{
 		    if (requireNonNullElse(math.getLabel(), "").isEmpty())
 			return "";

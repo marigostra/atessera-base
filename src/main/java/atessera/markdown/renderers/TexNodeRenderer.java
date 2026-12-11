@@ -55,7 +55,7 @@ public class TexNodeRenderer implements NodeRenderer
 	}
 	if (node instanceof MathDefinition math)
 	    writer.write(renderers.render(math));
-	if (node instanceof MathBlockDefinition math)
+	if (node instanceof MathBlock math)
 	    writer.write(renderers.render(math));
 	if (node instanceof Label label)
 	    writer.write(renderers.render(label));
@@ -75,7 +75,7 @@ public class TexNodeRenderer implements NodeRenderer
 					   Reference.class,
 					   MultiBlock.class,
 					   MathDefinition.class,
-					   MathBlockDefinition.class,
+					   MathBlock.class,
 					   Label.class));
     }
 
