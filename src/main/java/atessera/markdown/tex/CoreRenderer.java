@@ -83,14 +83,17 @@ final class CoreRenderer extends AbstractVisitor implements NodeRenderer
 
     @Override public void visit(FencedCodeBlock fencedCodeBlock)
     {
-	/*
-        if (context.stripNewlines())
-	{
-            wr.writeStripped(fencedCodeBlock.getLiteral());
-            writeEndOfLineIfNeeded(fencedCodeBlock, null);
-        } else
-	*/
-	wr.write("{ " + fencedCodeBlock.getLiteral() + "}");
+			wr.write("{\\footnotesize");
+		writeEndOfLine();
+	wr.write("\\begin{verbatim}");
+	            writeEndOfLine();
+            wr.write(fencedCodeBlock.getLiteral());
+		wr.write("\\end{verbatim}");
+		            writeEndOfLine();
+			    wr.write("}");
+			    writeEndOfLine();
+			    if (fencedCodeBlock.getNext() != null)
+				writeEndOfLine();
     }
 
     @Override public void visit(HardLineBreak hardLineBreak)

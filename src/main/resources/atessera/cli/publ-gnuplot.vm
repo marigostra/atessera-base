@@ -1,0 +1,8 @@
+
+set output "plot.pdf"
+set terminal pdfcairo transparent enhanced font "helvetica,10" size 5,3
+
+# By default this label is rotated by 90 degrees
+set ylabel "Y" rotate by 0
+
+$TEXT

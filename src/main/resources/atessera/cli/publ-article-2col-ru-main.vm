@@ -1,0 +1,99 @@
+
+\documentclass[12pt,twocolumn]{article}
+
+\usepackage[russian]{babel}
+\usepackage[utf8]{inputenc}
+\usepackage{cmap}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{hyperref}
+\usepackage{xspace}
+\usepackage{float}
+\usepackage[left=1cm,right=1cm,top=1cm,bottom=2cm,bindingoffset=0cm]{geometry}
+\usepackage{textcomp}
+
+
+\newcommand {\titlefont} {\Large \bf \sffamily}
+\newcommand {\authorfont} {\large \sffamily}
+\newcommand {\publisherfont} {\normalsize \sffamily}
+\newcommand {\abstractfont} {\normalsize \it}
+
+\newcommand{\No}[0]{{\textnumero}}
+
+\begin{document}
+\sloppy
+
+
+\begin{center}
+  {\titlefont $!TITLE }
+
+  {\authorfont $!AUTHORS }
+
+  \vspace{0.5cm}
+
+  {\publisherfont $!ORG }
+
+  \end{center}
+
+  \vspace{0.5cm}
+
+  {\abstractfont
+%  $ABSTRACT
+  }
+
+
+\large
+
+#foreach($SECT in $SECTIONS)
+#if ($SECT.type == "TEXT")
+$SECT.text
+
+#end
+
+#if ($SECT.type == "IMAGE")
+  \begin{figure}[!b]
+  \begin{center}
+\includegraphics[width=10cm,keepaspectratio]{$SECT.imageName}
+\end{center}
+#if ($SECT.caption != "")
+\caption{$SECT.caption}
+#end
+#if ($SECT.label != "")
+\label{$SECT.label}
+#end
+\end{figure}
+
+#end
+
+#if ($SECT.type == "EQUATION")
+  \begin{equation}
+#if ($SECT.label != "")
+\label{$SECT.label}
+#end
+$SECT.text
+\end{equation}
+
+#end
+
+#if ($SECT.type == "LISTING")
+\needspace{3cm}
+
+\lstinputlisting[language=$SECT.lang,label={$SECT.label},caption={$SECT.caption}]{$SECT.text}
+
+#end
+
+
+#end
+
+#if($BIBLIO != "")
+
+\newpage 
+\begin{thebibliography}{0}
+
+$BIBLIO
+
+\end{thebibliography}
+#end
+
+\end{document}
