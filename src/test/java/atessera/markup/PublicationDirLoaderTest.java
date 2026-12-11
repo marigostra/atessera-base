@@ -8,6 +8,7 @@ import java.util.*;
 
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.io.*;
+import org.junit.jupiter.api.io.TempDir;
 
 import atessera.json.*;
 import atessera.util.*;
@@ -88,7 +89,7 @@ public class PublicationDirLoaderTest
 
 	// The abstract must not also appear in the regular section list.
 	assertEquals(1, content.getSections().size());
-	assertEquals("intro", content.getSections().get(0).getLabel());
+	assertEquals(List.of("Intro"), content.getSections().get(0).getSource());
     }
 
     @Test public void latexAbstractIsLoaded() throws Exception
