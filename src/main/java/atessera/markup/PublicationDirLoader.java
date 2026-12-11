@@ -17,50 +17,107 @@ import static atessera.util.TextUtils.*;
 import static atessera.json.PublicationContent.*;
 
 /**
- * Loads the content of a publication from a directory.
+ * Loads a {@link PublicationContent} model from a directory of source files.
  *
- * <p>This loader walks the supplied directory, picks supported source
- * files, sorts them by path, and assembles a
- * {@link atessera.json.PublicationContent PublicationContent} model. Each
- * matching file becomes a section; the section type is inferred from the
- * file extension. Files named {@code abstract.md} and {@code abstract.tex}
- * are treated specially as the publication abstract. Metadata from an
- * {@code INFO.txt} file, if present, is applied to the resulting content.</p>
+ * <p>This loader recursively walks the configured directory, selects regular
+ * files with supported extensions, reads their text, sorts the selected files
+ * by path, and converts them into a list of publication sections. Each
+ * supported file normally contributes one section; a file with the
+ * {@code PUBL} extension is parsed with {@link PublicationParser} and may
+ * contribute several sections.</p>
  *
- * <p>Supported source file extensions are {@code MD}, {@code TEX},
- * {@code EQ}, {@code LST}, {@code UML}, {@code PLOT}, {@code MP},
- * {@code DOT}, {@code PY}, {@code JAVA}, and {@code PUBL}.</p>
+ * <p>Supported source file extensions and the corresponding section types
+ * are:</p>
+ * <ul>
+ *   <li>{@code MD} &mdash; {@link SectionType#MARKDOWN MARKDOWN}</li>
+ *   <li>{@code TEX} &mdash; {@link SectionType#LATEX LATEX}</li>
+ *   <li>{@code EQ} &mdash; {@link SectionType#EQUATION EQUATION}</li>
+ *   <li>{@code LST} &mdash; {@link SectionType#LISTING LISTING}</li>
+ *   <li>{@code MP} &mdash; {@link SectionType#METAPOST METAPOST}</li>
+ *   <li>{@code UML} &mdash; {@link SectionType#PLANTUML PLANTUML}</li>
+ *   <li>{@code PLOT} &mdash; {@link SectionType#GNUPLOT GNUPLOT}</li>
+ *   <li>{@code DOT} &mdash; {@link SectionType#GRAPHVIZ_DOT GRAPHVIZ_DOT}</li>
+ *   <li>{@code PY} &mdash; {@link SectionType#LISTING LISTING} with
+ *       {@code listingLang} set to {@code Python}</li>
+ *   <li>{@code JAVA} &mdash; {@link SectionType#LISTING LISTING} with
+ *       {@code listingLang} set to {@code Java}</li>
+ *   <li>{@code PUBL} &mdash; an Alpha Tessera publication file parsed by
+ *       {@link PublicationParser} with header processing disabled</li>
+ * </ul>
  *
- * <p>Files with the {@code PUBL} extension are parsed as Alpha Tessera
- * publication files using {@link PublicationParser} with header processing
- * disabled. Every section produced by the parser is inserted into the
- * publication at the sorted position of the {@code .publ} file.</p>
+ * <p>Files named {@code abstract.md} and {@code abstract.tex} are excluded
+ * from the regular section list and are handled by {@link #readAbstract()}.
+ * An optional {@code INFO.txt} file is processed by
+ * {@link #readInfo(Path, PublicationContent)} and its metadata is applied to
+ * the resulting model.</p>
+ *
+ * @see PublicationParser
+ * @see PublicationContent
  */
 public final class PublicationDirLoader
 {
+    /** Matches supported file names with an optional hyphenated label. */
     static final Pattern
-	PAT_FILE_NAME = Pattern.compile("^[0-9A-Za-z_.]+(-(.+)){0,1}\\.([a-zA-Z]{2,4})$"),
-	PAT_TITLE = Pattern.compile("^\\s*TITLE\\s+(.*)\\s*$"),
-	PAT_AUTHORS = Pattern.compile("^\\s*AUTHORS\\s+(.*)\\s*$"),
-	PAT_DATE = Pattern.compile("^\\s*DATE\\s+(.*)\\s*$"),
-	PAT_LOCATION = Pattern.compile("^\\s*LOCATION\\s+(.*)\\s*$"),
-			PAT_BOOK_TYPE = Pattern.compile("^\\s*BOOK-TYPE\\s+(.*)\\s*$"),
-		PAT_TITLE_PAGE_TOP_NOTE = Pattern.compile("^\\s*TITLE-PAGE-TOP-NOTE\\s+(.*)\\s*$"),
-			PAT_TITLE_PAGE_BOTTOM_NOTE = Pattern.compile("^\\s*TITLE-PAGE-BOTTOM-NOTE\\s+(.*)\\s*$"),
-    	PAT_X_HEADER = Pattern.compile("^\\s*X:([A-Z0-9_-]+)(\\s+(.+)){0,1}\\s*$"),
-		PAT_LISTING_CAPTION = Pattern.compile("^\\s*[#%]\\s*CAPTION:(.*)$");
+	PAT_FILE_NAME = Pattern.compile("^[0-9A-Za-z_.]+(-(.+)){0,1}\\.([a-zA-Z]{2,4})$");
 
-    static final String
-	ABSTRACT_MD = "abstract.md",
-	ABSTRACT_TEX = "abstract.tex";
+    /** Matches the {@code TITLE} metadata line in {@code INFO.txt}. */
+    static final Pattern
+	PAT_TITLE = Pattern.compile("^\\s*TITLE\\s+(.*)\\s*$");
 
-    static final Set<String> EXT = new HashSet<>(Arrays.asList("MD", "TEX", "EQ", "LST", "UML", "PLOT", "MP", "DOT", "PY", "JAVA", "PUBL"));
+    /** Matches the {@code AUTHORS} metadata line in {@code INFO.txt}. */
+    static final Pattern
+	PAT_AUTHORS = Pattern.compile("^\\s*AUTHORS\\s+(.*)\\s*$");
+
+    /** Matches the {@code DATE} metadata line in {@code INFO.txt}. */
+    static final Pattern
+	PAT_DATE = Pattern.compile("^\\s*DATE\\s+(.*)\\s*$");
+
+    /** Matches the {@code LOCATION} metadata line in {@code INFO.txt}. */
+    static final Pattern
+	PAT_LOCATION = Pattern.compile("^\\s*LOCATION\\s+(.*)\\s*$");
+
+    /** Matches the {@code BOOK-TYPE} metadata line in {@code INFO.txt}. */
+    static final Pattern
+	PAT_BOOK_TYPE = Pattern.compile("^\\s*BOOK-TYPE\\s+(.*)\\s*$");
+
+    /** Matches the {@code TITLE-PAGE-TOP-NOTE} metadata line in {@code INFO.txt}. */
+    static final Pattern
+	PAT_TITLE_PAGE_TOP_NOTE = Pattern.compile("^\\s*TITLE-PAGE-TOP-NOTE\\s+(.*)\\s*$");
+
+    /** Matches the {@code TITLE-PAGE-BOTTOM-NOTE} metadata line in {@code INFO.txt}. */
+    static final Pattern
+	PAT_TITLE_PAGE_BOTTOM_NOTE = Pattern.compile("^\\s*TITLE-PAGE-BOTTOM-NOTE\\s+(.*)\\s*$");
+
+    /** Matches an extension attribute header line. */
+    static final Pattern
+	PAT_X_HEADER = Pattern.compile("^\\s*X:([A-Z0-9_-]+)(\\s+(.+)){0,1}\\s*$");
+
+    /** Matches a caption line in a listing source file. */
+    static final Pattern
+	PAT_LISTING_CAPTION = Pattern.compile("^\\s*[#%]\\s*CAPTION:(.*)$");
+
+    /** Name of the Markdown abstract file. */
+    static final String ABSTRACT_MD = "abstract.md";
+
+    /** Name of the LaTeX abstract file. */
+    static final String ABSTRACT_TEX = "abstract.tex";
+
+    /**
+     * Set of supported source file extensions, stored in upper case.
+     * Each value is matched case-insensitively against the extension part
+     * of a file name.
+     */
+    static final Set<String> EXT = new HashSet<>(Arrays.asList(
+	"MD", "TEX", "EQ", "LST", "UML", "PLOT", "MP", "DOT", "PY", "JAVA", "PUBL"));
+
+    /** The publication directory to load. */
     final Path publDir;
 
     /**
      * Creates a loader for the specified publication directory.
      *
      * @param publDir the publication directory, must not be {@code null}
+     * @throws NullPointerException if {@code publDir} is {@code null}
      */
     public PublicationDirLoader(Path publDir)
     {
@@ -70,8 +127,19 @@ public final class PublicationDirLoader
     /**
      * Loads the publication content from the configured directory.
      *
-     * @return the loaded publication content
-     * @throws IOException if an I/O error occurs while reading the directory
+     * <p>The method walks the directory recursively, selects files that
+     * match {@link #PAT_FILE_NAME} and have an extension listed in
+     * {@link #EXT}, reads their text, sorts the selected files by path, and
+     * assembles their sections. Files named {@link #ABSTRACT_MD} and
+     * {@link #ABSTRACT_TEX} are skipped during the walk and handled
+     * separately by {@link #readAbstract()}.</p>
+     *
+     * <p>After the sections are collected, the abstract is loaded, and an
+     * optional {@code INFO.txt} file is read to fill publication
+     * metadata.</p>
+     *
+     * @return the loaded publication content, never {@code null}
+     * @throws IOException if an I/O error occurs while walking the directory
      */
     public PublicationContent load() throws IOException
     {
@@ -117,9 +185,13 @@ public final class PublicationDirLoader
      * Reads the publication abstract from {@code abstract.md} or
      * {@code abstract.tex}.
      *
+     * <p>The Markdown variant takes precedence. If neither file exists, the
+     * method returns {@code null}. The returned section is marked with the
+     * type corresponding to the file that supplied the abstract.</p>
+     *
      * @return the abstract section, or {@code null} if no abstract file exists
      */
-        Section readAbstract()
+    Section readAbstract()
     {
 	final Path mdFile = publDir.resolve(ABSTRACT_MD), latexFile = publDir.resolve(ABSTRACT_TEX);
 	if (exists(mdFile))
@@ -132,6 +204,7 @@ public final class PublicationDirLoader
 	if (exists(latexFile))
 	{
 	    final var sect = new Section();
+	    sect.setType(SectionType.LATEX);
 	    sect.setSource(readTextFile(latexFile));
 	    return sect;
 	}
@@ -139,14 +212,22 @@ public final class PublicationDirLoader
     }
 
     /**
-     * Reads publication metadata from the specified info file and applies
-     * it to the given content.
+     * Reads publication metadata from the specified info file and applies it
+     * to the given content.
      *
-     * @param path the info file path
-     * @param cont the publication content to update
+     * <p>If the file does not exist, the method does nothing and leaves the
+     * content unchanged. Each recognized non-comment line updates the
+     * corresponding field on the supplied model.</p>
+     *
+     * @param path the info file path, must not be {@code null}
+     * @param cont the publication content to update, must not be {@code null}
      */
     static void readInfo(Path path, PublicationContent cont)
     {
+	requireNonNull(path, "path can't be null");
+	requireNonNull(cont, "cont can't be null");
+	if (!exists(path))
+	    return;
 	readTextFile(path).forEach(line -> {
 		var m = PAT_TITLE.matcher(line);
 		if (m.find())
@@ -172,19 +253,19 @@ public final class PublicationDirLoader
 		    cont.setLocation(m.group(1).trim());
 		    return;
 		}
-				m = PAT_BOOK_TYPE.matcher(line);
+		m = PAT_BOOK_TYPE.matcher(line);
 		if (m.find())
 		{
 		    cont.setBookType(m.group(1).trim());
 		    return;
 		}
-						m = PAT_TITLE_PAGE_TOP_NOTE.matcher(line);
+		m = PAT_TITLE_PAGE_TOP_NOTE.matcher(line);
 		if (m.find())
 		{
 		    cont.setTitlePageTopNote(m.group(1).trim());
 		    return;
 		}
-								m = PAT_TITLE_PAGE_BOTTOM_NOTE.matcher(line);
+		m = PAT_TITLE_PAGE_BOTTOM_NOTE.matcher(line);
 		if (m.find())
 		{
 		    cont.setTitlePageBottomNote(m.group(1).trim());
@@ -192,20 +273,27 @@ public final class PublicationDirLoader
 		}
 	    });
     }
-    
+
     /**
      * A single source file discovered while walking the publication
      * directory, along with the sections it produces.
      *
-     * <p>For {@code PUBL} files the sections are obtained by parsing the
-     * file with {@link PublicationParser} in headers-disabled mode. All
-     * other supported files produce exactly one section.</p>
+     * <p>For {@code PUBL} files, the file text is parsed by
+     * {@link PublicationParser} with header processing disabled, and all
+     * sections from the parsed model are retained. For every other supported
+     * file, exactly one section is created from the file text.</p>
      */
     static private final class Entry
     {
 	final Path path;
 	final List<Section> sections;
 
+	/**
+	 * Creates an entry for the given path and text.
+	 *
+	 * @param path the source file path, must not be {@code null}
+	 * @param text the file text, may be {@code null} to indicate no content
+	 */
 	Entry(Path path, List<String> text)
 	{
 	    this.path = requireNonNull(path, "path can't be null");
@@ -312,7 +400,7 @@ public final class PublicationDirLoader
 	    section.setLabel(label);
 	    section.setListingLang(listingLang);
 	    section.setSource(sectionText);
-	    section.setCaption(Arrays.asList(caption));
+	    section.setCaption(caption == null?null:List.of(caption));
 	    this.sections = List.of(section);
 	}
     }
