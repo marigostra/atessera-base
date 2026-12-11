@@ -6,6 +6,8 @@ package atessera.publ;
 import java.util.*;
 import atessera.markdown.*;
 import atessera.markdown.blocks.*;
+import atessera.markdown.parsers.*;
+import atessera.markdown.linkprocs.*;
 import static atessera.util.LatexUtils.*;
 
 /**
@@ -63,12 +65,15 @@ final class Markdown extends LatexTarget
      */
     Markdown()
     {
-	super(EnumSet.of(
-			 			 LatexTarget.Features.SILENT_BIB_ITEMS,
-			 LatexTarget.Features.CITE,
-			 LatexTarget.Features.LABEL,
-			 LatexTarget.Features.REFERENCES,
-			 LatexTarget.Features.MATH));
+	super(List.of(
+		      new MultiBlockParserFactory(),
+		      new MathBlockParser.Factory(),
+		      new LabelParserFactory()
+		      ),
+	      List.of(
+		      new MathLinkProcessor(),
+		      new RefLinkProcessor()
+		      ), true);
     }
 
     /**

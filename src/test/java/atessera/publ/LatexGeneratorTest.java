@@ -13,7 +13,7 @@ import atessera.json.PublicationContent;
 import atessera.json.PublicationContent.*;
 import atessera.templ.EngineFactory;
 
-public class LatexTranslatingTest
+public class LatexGeneratorTest
 {
     private Markdown m = null;
 
@@ -23,11 +23,36 @@ public class LatexTranslatingTest
 	assertEquals("Project <<Alpha Tessera>>", m.parse("Project <<Alpha Tessera>>").trim());
     }
 
+        @Test void bold()
+    {
+	assertEquals("{\\bf Bold text}", m.parse("**Bold text**").trim());
+	assertEquals("Переменная {\\bf \\$PATH}", m.parse("Переменная **$PATH**").trim());
+    }
+
+
+    @Test void href()
+    {
+	final var r = m.parse(List.of("[LinkText](http://LinkAddr)"));
+	assertNotNull(r);
+	assertEquals(1, r.size());
+	assertEquals("\\href{http://LinkAddr}{LinkText}", r.get(0));
+    }
+
+
         @Test void nbspSimple()
     {
 	final var res = m.parse("Это всё будет в~будущем.");
 	assertEquals("Это всё будет в~будущем.", res.trim());
     }
+
+        @Test void multipleLatexChars()
+    {
+	final var r = m.parse(List.of("Это текст. Курс $1 = 0.5%. Это ничего ^не^ означает."));
+	assertNotNull(r);
+	assertEquals(1, r.size());
+	assertEquals("Это текст. Курс \\$1 = 0.5\\%. Это ничего \\textasciicircum{}не\\textasciicircum{} означает.", r.get(0));
+    }
+
 
     @Test void unorderedList()
     {
@@ -139,6 +164,65 @@ public class LatexTranslatingTest
 	assertEquals("\\end{verbatim}", r.get(3));
 	assertEquals("}", r.get(4));
     }
+
+        @Test void columnsEmpty()
+    {
+	var res = m.parse(List.of(
+				      "> [||]",
+				      ">"
+				      ));
+	assertNotNull(res);
+	assertEquals(2, res.size());
+	assertEquals("\\begin{columns}[t]", res.get(0));
+		assertEquals("\\end{columns}", res.get(1));
+	    }
+
+        @Test void blockWithCaption()
+    {
+	var res = m.parse(List.of(
+				      "> Заголовок",
+				      "> Текст"
+				      ));
+	assertNotNull(res);
+	assertEquals(3, res.size());
+	assertEquals("\\begin{block}{Заголовок}", res.get(0));
+	assertEquals("Текст", res.get(1));
+       		assertEquals("\\end{block}", res.get(2));
+	    }
+
+            @Test void alertWithCaption()
+    {
+	var res = m.parse(List.of(
+				      "> [!] Заголовок",
+				      "> Текст"
+				      ));
+	assertNotNull(res);
+	assertEquals(3, res.size());
+	assertEquals("\\begin{alertblock}{Заголовок}", res.get(0));
+	assertEquals("Текст", res.get(1));
+       		assertEquals("\\end{alertblock}", res.get(2));
+	    }
+
+    @Test void complexBlocks()
+    {
+	var res = m.parse(List.of(
+				      "> [||]",
+				      ">> [49%]",
+				      ">>> [!] Заголовок",
+				      ">>> Текст"
+				      ));
+	assertNotNull(res);
+	assertEquals(8, res.size());
+	assertEquals("\\begin{columns}[t]", res.get(0));
+	assertEquals("\\begin{column}{0.49\\textwidth}", res.get(1));
+	assertEquals("\\begin{alertblock}{Заголовок}", res.get(2));
+	assertEquals("Текст", res.get(3));
+	assertEquals("\\end{alertblock}", res.get(4));
+		assertEquals("", res.get(5));
+	assertEquals("\\end{column}", res.get(6));
+	assertEquals("\\end{columns}", res.get(7));
+    }
+
 
 
 
