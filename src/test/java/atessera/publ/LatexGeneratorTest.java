@@ -119,14 +119,49 @@ public class LatexGeneratorTest
 
 
 
-    @Test void label()
+    @Test void labelSimple()
     {
 	final var res = m.parse("@@ Proba @@");
 	assertEquals("\\label{Proba}", res.trim());
     }
 
+            @Test void citeSimple()
+    {
+	final var res = m.parse("This is the text with [#testing-reference].");
+	assertEquals("This is the text with \\cite{testing-reference}.", res.trim());
+    }
 
-            @Test public void SimpleCodeInline()
+
+        @Test void refSimple()
+    {
+	final var res = m.parse("This is the text with [@testing-reference].");
+	assertEquals("This is the text with \\ref{testing-reference}.", res.trim());
+    }
+
+                @Test void mathInlineSimple()
+    {
+	final var res = m.parse("Math is [$a+b].");
+	assertEquals("Math is $a+b$.", res.trim());
+    }
+
+                    @Test void mathInlineWithBrackets()
+    {
+	final var res = m.parse("Math is [$a\\[+\\]b].");
+	assertEquals("Math is $a[+]b$.", res.trim());
+    }
+
+                        @Test void mathBlock()
+    {
+	final var res = m.parse("\n$$a+b$$\n");
+	assertEquals("$$a+b$$", res.trim());
+    }
+
+
+
+
+
+
+            @Test void codeInlineSimple()
     {
 	assertEquals("{\\ttfamily monospaced}", m.parse("```monospaced```").trim());
 	assertEquals("Переменная {\\ttfamily \\$PATH}", m.parse("Переменная ```$PATH```").trim());

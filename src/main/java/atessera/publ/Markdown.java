@@ -67,12 +67,14 @@ final class Markdown extends LatexTarget
     {
 	super(List.of(
 		      new MultiBlockParserFactory(),
+		      new BibItemParserFactory(),
 		      new MathBlockParser.Factory(),
 		      new LabelParserFactory()
 		      ),
 	      List.of(
 		      new MathLinkProcessor(),
-		      new RefLinkProcessor()
+		      new RefLinkProcessor(),
+		      new CiteLinkProcessor()
 		      ), true);
     }
 

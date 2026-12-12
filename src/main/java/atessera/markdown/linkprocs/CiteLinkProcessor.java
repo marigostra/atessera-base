@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // Copyright 2024-2026 Michael Pozhidaev <msp@luwrain.org>
 
-package atessera.markdown;
+package atessera.markdown.linkprocs;
 
 //FIXME: Strip backslashes used for escaping
 
@@ -11,6 +11,8 @@ import org.commonmark.parser.beta.LinkInfo;
 import org.commonmark.parser.beta.LinkProcessor;
 import org.commonmark.parser.beta.LinkResult;
 import org.commonmark.parser.beta.Scanner;
+
+import atessera.markdown.*;
 
 public class CiteLinkProcessor implements LinkProcessor {
     @Override public LinkResult process(LinkInfo linkInfo, Scanner scanner, InlineParserContext context)
