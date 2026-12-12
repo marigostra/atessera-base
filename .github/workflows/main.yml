@@ -22,8 +22,18 @@ jobs:
           distribution: 'temurin'
           cache: gradle
 
+      - name: Install LaTeX
+        run: sudo apt-get update && sudo apt-get install texlive-full librsvg2-bin imagemagick wget gnuplot poppler-utils  graphviz locales locales-all     && sudo sed -i '/ru_RU.UTF-8/s/^# //g' /etc/locale.gen && sudo locale-gen
+
+      - name: Install PlantUML
+        run: wget -q -O native-plantuml-linux-amd64.zip https://github.com/plantuml/plantuml/releases/download/v1.2026.10/native-plantuml-linux-amd64-1.2026.10.zip && mkdir -p plantuml && unzip -q native-plantuml-linux-amd64.zip -d plantuml && rm -f native-plantuml-linux-amd64.zip
+
       - name: Build with Gradle
-        run: gradle build
+        env:
+          LC_ALL: ru_RU.UTF-8
+          LANG: ru_RU.UTF-8
+          LANGUAGE: ru_RU.UTF-8
+        run: PATH="$GITHUB_WORKSPACE/plantuml:$PATH"  gradle build
 
       - name: Upload binary release
         uses: actions/upload-artifact@v4
