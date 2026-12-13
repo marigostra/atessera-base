@@ -55,14 +55,27 @@ public class LatexGeneratorTest
     @Test void backslash()
     {
 		assertEquals("This is a {\\textbackslash} in a text.", m.parse("This is a \\ in a text.").trim());
+				assertEquals("This is a {\\textbackslash} in a text.", m.parse("This is a \\\\ in a text.").trim());
+								assertEquals("This is {\\textbackslash}{\\textbackslash} in a text.", m.parse("This is \\\\\\ in a text.").trim());
+																assertEquals("This is {\\textbackslash}{\\textbackslash} in a text.", m.parse("This is \\\\\\\\ in a text.").trim());
     }
 
-        @Test void nbspSimple()
+        @Test void nonBreakableSpace()
     {
 	final var res = m.parse("Это всё будет в~будущем.");
 	assertEquals("Это всё будет в~будущем.", res.trim());
 			assertEquals("This is \\textasciitilde{} inside of a text.", m.parse("This is \\~ inside of a text.").trim());
     }
+
+            @Test void quotes()
+    {
+				assertEquals("This is a <<quoted text>>.", m.parse("This is a <<quoted text>>.").trim());
+								assertEquals("This is a ``quoted text''.", m.parse("This is a ``quoted text''.").trim());
+								//TODO: Escaping of closing quotes doesn't work
+																assertEquals("This is a {`}{`}quoted text''.", m.parse("This is a \\`\\`quoted text\\'\\'.").trim());
+    }
+
+	
 
         @Test void multipleLatexChars()
     {
@@ -115,13 +128,11 @@ public class LatexGeneratorTest
 	assertEquals("\\chapter{Heading 1}", r.get(1));
     }
 
-
         @Test void dollarSimple()
     {
 	final var res = m.parse("Надбавка составила $10.");
 	assertEquals("Надбавка составила \\$10.", res.trim());
     }
-
 
         @Test void percentSimple()
     {
@@ -129,14 +140,10 @@ public class LatexGeneratorTest
 	assertEquals("Надбавка составила 10\\%.", res.trim());
     }
 
-
-
         @Test void paragraphSimple()
     {
 	assertEquals("123\n\n321", m.parse("123\n\n321").trim());
     }
-
-
 
     @Test void labelSimple()
     {
@@ -149,7 +156,6 @@ public class LatexGeneratorTest
 	final var res = m.parse("This is the text with [#testing-reference].");
 	assertEquals("This is the text with \\cite{testing-reference}.", res.trim());
     }
-
 
         @Test void refSimple()
     {
@@ -175,17 +181,19 @@ public class LatexGeneratorTest
 	assertEquals("$$a+b$$", res.trim());
     }
 
-
-
-
-
-
             @Test void codeInlineSimple()
     {
 	assertEquals("{\\ttfamily monospaced}", m.parse("```monospaced```").trim());
 	assertEquals("Переменная {\\ttfamily \\$PATH}", m.parse("Переменная ```$PATH```").trim());
  assertEquals("Каталог {\\ttfamily \\textasciitilde{}/.ssh}", m.parse("Каталог ```~/.ssh```").trim());
   assertEquals("Ключ {\\ttfamily {-}{-}help}", m.parse("Ключ ```--help```").trim());
+    }
+
+                @Test void codeEscaping()
+    {
+	assertEquals("This is a text with {`} inside.", m.parse("This is a text with \\` inside.").trim());
+		assertEquals("This is a text with {`}{`}{`} inside.", m.parse("This is a text with \\`\\`\\` inside.").trim());
+				assertEquals("This is a text with {`}{`}{`}an escaped code block{`}{`}{`} inside.", m.parse("This is a text with \\`\\`\\`an escaped code block\\`\\`\\` inside.").trim());
     }
 
         @Test void codeInlineUrlRegexp()

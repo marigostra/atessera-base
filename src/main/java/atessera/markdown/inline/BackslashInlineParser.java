@@ -27,9 +27,10 @@ public class BackslashInlineParser implements InlineContentParser
         // Backslash
         scanner.next();
         char next = scanner.peek();
-	        if (next == '~') {
+	        if (next == '~' || next == '`')
+		{
             scanner.next();
-	    return ParsedInline.of(new PlainString("~"), scanner.position());
+	    return ParsedInline.of(new PlainString(String.valueOf(next)), scanner.position());
         }
         if (next == '\n') {
             scanner.next();
