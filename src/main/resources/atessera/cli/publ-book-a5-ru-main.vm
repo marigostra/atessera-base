@@ -1,4 +1,3 @@
-
 \documentclass[12pt,a5paper]{book}
 
 \usepackage[russian]{babel}
@@ -7,6 +6,7 @@
 \usepackage{graphicx}
 \usepackage{amsmath}
 \usepackage{amssymb}
+\usepackage[most]{tcolorbox}
 \usepackage{listingsutf8}
 \usepackage{breakurl}
 \usepackage{hyperref}
@@ -136,6 +136,63 @@ basicstyle = \footnotesize,
 \let\varsigma\sigma                                                                            
 \DeclareMathSymbol{\varphi}{\mathord}{greek}{"27}                                              
 
+%% Pastel colored boxes with rounded corners and no frame
+%% Exclamation mark inside a circle used for alert blocks
+\newcommand{\alerticon}{%
+  \tikz[baseline=-0.6ex]{%
+    \filldraw[black] (0,0) circle (1ex);
+    \node[white,font=\bfseries\scriptsize] at (0,0) {!};
+  }%
+}
+
+\newtcolorbox{block}[1]{%
+  enhanced,
+  breakable,
+  frame hidden,
+  arc=3mm,
+  boxrule=0pt,
+  colback=blue!15,
+  colbacktitle=blue!15,
+  coltitle=black,
+  fonttitle=\bfseries,
+  toptitle=1.5mm,
+  bottomtitle=1.5mm,
+  titlerule=0pt,
+  title={#1}
+}
+
+\newtcolorbox{exampleblock}[1]{%
+  enhanced,
+  breakable,
+  frame hidden,
+  arc=3mm,
+  boxrule=0pt,
+  colback=green!15,
+  colbacktitle=green!15,
+  coltitle=black,
+  fonttitle=\bfseries,
+  toptitle=1.5mm,
+  bottomtitle=1.5mm,
+  titlerule=0pt,
+  title={#1}
+}
+
+\newtcolorbox{alertblock}[1]{%
+  enhanced,
+  breakable,
+  frame hidden,
+  arc=3mm,
+  boxrule=0pt,
+  colback=red!15,
+  colbacktitle=red!15,
+  coltitle=black,
+  fonttitle=\bfseries,
+  toptitle=1.5mm,
+  bottomtitle=1.5mm,
+  titlerule=0pt,
+  title={\alerticon\ #1}
+}
+
 \begin{document}
 \begin{titlepage}
   \begin{center}
@@ -244,3 +301,4 @@ $BIBLIO
 #end
 
 \end{document}
+
