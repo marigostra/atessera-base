@@ -17,27 +17,45 @@ public class LatexGeneratorTest
 {
     private Markdown m = null;
 
-        @Test void verySimple()
+    @Test void verySimple()
     {
 	assertEquals("123", m.parse("123").trim());
 	assertEquals("Project <<Alpha Tessera>>", m.parse("Project <<Alpha Tessera>>").trim());
     }
 
-        @Test void bold()
+    @Test void bold()
     {
 	assertEquals("{\\bf Bold text}", m.parse("**Bold text**").trim());
-	assertEquals("Переменная {\\bf \\$PATH}", m.parse("Переменная **$PATH**").trim());
+	assertEquals("This is a text with {\\bf a bold fragment}.", m.parse("This is a text with **a bold fragment**.").trim());
+		assertEquals("This is a text with {\\bf a bold * fragment}.", m.parse("This is a text with **a bold \\* fragment**.").trim());
+				assertEquals("This is a text with {\\bf a bold ** fragment}.", m.parse("This is a text with **a bold \\*\\* fragment**.").trim());
+	assertEquals("This is a text with **stars**.", m.parse("This is a text with \\*\\*stars**.").trim());
+	assertEquals("The environment variable {\\bf \\$PATH}", m.parse("The environment variable **$PATH**").trim());
     }
 
-
-    @Test void href()
+    @Test void italic()
     {
+	assertEquals("{\\it Italic text}", m.parse("*Italic text*").trim());
+	assertEquals("This is a text with {\\it a italic fragment}.", m.parse("This is a text with *a italic fragment*.").trim());
+		assertEquals("This is a text with {\\it a italic * fragment}.", m.parse("This is a text with *a italic \\* fragment*.").trim());
+	assertEquals("This is a text with *stars*.", m.parse("This is a text with \\*stars*.").trim());
+	assertEquals("The environment variable {\\it \\$PATH}", m.parse("The environment variable *$PATH*").trim());
+    }
+
+        @Test void href()
+     {
 	final var r = m.parse(List.of("[LinkText](http://LinkAddr)"));
 	assertNotNull(r);
 	assertEquals(1, r.size());
 	assertEquals("\\href{http://LinkAddr}{LinkText}", r.get(0));
-    }
+		assertEquals("This is [an escaped link](https:{\\slash}{\\slash}marigostra.ru).", m.parse("This is \\[an escaped link](https://marigostra.ru).").trim());
+     }
 
+
+    @Test void backslash()
+    {
+		assertEquals("This is a {\\textbackslash} in a text.", m.parse("This is a \\ in a text.").trim());
+    }
 
         @Test void nbspSimple()
     {
