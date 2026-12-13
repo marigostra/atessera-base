@@ -4,6 +4,7 @@
 package atessera.markdown;
 
 import atessera.markdown.blocks.*;
+import atessera.markdown.node.*;
 
 public class RenderersBase implements Renderers
 {
@@ -21,6 +22,12 @@ public class RenderersBase implements Renderers
     {
 	return math != null?math.toString():"";
     }
+
+        @Override public String render(PlainString plainString)
+    {
+	return plainString.getLiteral();
+    }
+
 
     @Override public String render(MathBlock math)
     {

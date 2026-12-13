@@ -13,6 +13,7 @@ import org.commonmark.parser.beta.*;
 import atessera.markdown.tex.*;
 import atessera.markdown.renderers.*;
 import atessera.markdown.blocks.*;
+import atessera.markdown.node.*;
 
 import static atessera.util.LatexUtils.*;
 
@@ -34,10 +35,15 @@ public class LatexTarget extends RenderersBase
 	.nodeRendererFactory(c -> new TexNodeRenderer(this, c, silentBibItems))
 	.build();
     }
-
+    
     public LatexTarget()
     {
 	this(Collections.emptyList(), Collections.emptyList(), true);
+    }
+
+    @Override public String render(PlainString plainString)
+    {
+	return escapeStrict(plainString.getLiteral());
     }
 
     @Override public String renderBegin(MultiBlock block)

@@ -4,6 +4,7 @@
 package atessera.markdown;
 
 import atessera.markdown.blocks.*;
+import atessera.markdown.node.*;
 
 public interface Renderers
 {
@@ -11,6 +12,7 @@ public interface Renderers
     String render(CiteReference citeRef);
     String render(MathDefinition math);
     String render(MathBlock math);
+    String render(PlainString plainString);
     String renderHeadingOpening(int level);
     String renderHeadingClosing();
     String render(Label label);

@@ -49,7 +49,8 @@ public final class InlineParserImpl implements InlineParser, InlineParserState
     private List<InlineContentParserFactory> calculateInlineContentParserFactories(List<InlineContentParserFactory> customFactories, boolean allowHtmlInline)
     {
         var list = new ArrayList<>(customFactories);
-        list.add(new BackslashInlineParser.Factory());
+	//list.add(new org.commonmark.internal.inline.BackslashInlineParser.Factory());
+	list.add(new atessera.markdown.inline.BackslashInlineParser.Factory());
         list.add(new BackticksInlineParser.Factory());
 	//list.add(new AutolinkInlineParser.Factory());
 	if (allowHtmlInline)

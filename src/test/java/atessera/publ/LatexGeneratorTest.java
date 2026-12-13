@@ -61,6 +61,7 @@ public class LatexGeneratorTest
     {
 	final var res = m.parse("Это всё будет в~будущем.");
 	assertEquals("Это всё будет в~будущем.", res.trim());
+			assertEquals("This is \\textasciitilde{} inside of a text.", m.parse("This is \\~ inside of a text.").trim());
     }
 
         @Test void multipleLatexChars()

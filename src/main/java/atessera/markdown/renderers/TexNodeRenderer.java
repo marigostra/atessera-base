@@ -11,6 +11,7 @@ import org.commonmark.renderer.*;
 import atessera.markdown.*;
 import atessera.markdown.tex.*;
 import atessera.markdown.blocks.*;
+import atessera.markdown.node.*;
 
 public class TexNodeRenderer implements NodeRenderer
 {
@@ -55,6 +56,8 @@ public class TexNodeRenderer implements NodeRenderer
 	}
 	if (node instanceof MathDefinition math)
 	    writer.write(renderers.render(math));
+		if (node instanceof PlainString plainString)
+		    writer.write(renderers.render(plainString));
 	if (node instanceof MathBlock math)
 	    writer.write(renderers.render(math));
 	if (node instanceof Label label)
@@ -72,6 +75,7 @@ public class TexNodeRenderer implements NodeRenderer
 					   HeadingNote.class,
 					   BibItem.class,					   
 					   CiteReference.class,
+					   PlainString.class,
 					   Reference.class,
 					   MultiBlock.class,
 					   MathDefinition.class,
