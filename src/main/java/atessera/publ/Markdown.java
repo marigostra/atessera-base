@@ -66,8 +66,10 @@ final class Markdown extends LatexTarget
     Markdown()
     {
 	super(List.of(
+		      //The order is important
 		      new MultiBlockParserFactory(),
-		      new BibItemParserFactory(),
+		      new BibItemParserFactory(),		      
+		      new HeadingNoteParserFactory(),
 		      new MathBlockParser.Factory(),
 		      new LabelParserFactory()
 		      ),

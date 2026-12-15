@@ -635,7 +635,7 @@ public final class PublicationParser extends TextStateParser<PublicationContent>
 	      new ImplicitMarkdownState(),
 	      enableHeaders?ALL_HEADER_LINES:List.of(),
 	      List.of(new SectionBeginMatcher(),
-		      new SectionEndMatcher()));
+		      new SectionEndMatcher()), !enableHeaders);
     }
 
     // ---- Public API ----

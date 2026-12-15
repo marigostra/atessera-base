@@ -42,6 +42,13 @@ public class LatexGeneratorTest
 	assertEquals("The environment variable {\\it \\$PATH}", m.parse("The environment variable *$PATH*").trim());
     }
 
+            @Test void refBrackets()
+     {
+		assertEquals("This is [] inside of a text.", m.parse("This is [] inside of a text.").trim());
+				assertEquals("This is [text in brackets] inside of a text.", m.parse("This is [text in brackets] inside of a text.").trim());
+     }
+
+
         @Test void href()
      {
 	final var r = m.parse(List.of("[LinkText](http://LinkAddr)"));
@@ -100,6 +107,11 @@ public class LatexGeneratorTest
 						assertEquals("Item 2", res.get(5));
 												assertEquals("}", res.get(6));
 																								assertEquals("\\end{itemize}", res.get(7));
+    }
+
+    @Test void unorderedListEscaping()
+    {
+	assertEquals("* A line with an asterisk.", m.parse("\\* A line with an asterisk.").trim());
     }
 
     @Test void orderedList()

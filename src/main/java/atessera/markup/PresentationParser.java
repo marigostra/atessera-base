@@ -438,7 +438,7 @@ public final class PresentationParser extends TextStateParser<PresentationConten
 		      new DateHeader(),
 		      new ThemeHeader()),
 	      List.of(new FrameBeginMatcher(),
-		      new FrameEndMatcher()));
+		      new FrameEndMatcher()), false);
     }
 
     // ---- Public API ----

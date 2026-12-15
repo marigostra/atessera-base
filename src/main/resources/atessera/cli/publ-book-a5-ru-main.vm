@@ -255,7 +255,8 @@ $SECT.text
 #if ($SECT.type == "IMAGE")
   \begin{figure}[!b]
   \begin{center}
-\includegraphics[width=10cm,keepaspectratio]{$SECT.imageName}
+%%\includegraphics[width=10cm,keepaspectratio]{$SECT.imageName}
+\includegraphics[width=0.98\textwidth,height=0.5\textheight,keepaspectratio]{$SECT.imageName}
 \end{center}
 #if ($SECT.caption != "")
 \caption{$SECT.caption}

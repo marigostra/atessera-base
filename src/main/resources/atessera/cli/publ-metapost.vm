@@ -4,6 +4,8 @@ verbatimtex
 \usepackage[utf8]{inputenc}
   \renewcommand{\arraystretch}{0.7}
 
+\definecolor{fgmain}{HTML}{000000}
+
 \DeclareSymbolFont{greek}{U}{eur}{m}{n}                                                        
 \SetSymbolFont{greek}{bold}{U}{eur}{b}{n}                                                      
 \DeclareSymbolFontAlphabet{\gr}{greek}                                                         
@@ -41,6 +43,18 @@ verbatimtex
 etex
 filenametemplate "figure.mps";
 beginfig(1)
+
+color DEFAULT_INPUT_BLOCK_COLOR;
+DEFAULT_INPUT_BLOCK_COLOR = (.85, 1.0, 0.85);
+
+color DEFAULT_OUTPUT_BLOCK_COLOR;
+DEFAULT_OUTPUT_BLOCK_COLOR = (.85, 1.0, 0.85);
+
+color DEFAULT_BLOCK_COLOR;
+DEFAULT_BLOCK_COLOR = (.85,.85,1.0);
+
+color DEFAULT_LINE_COLOR;
+DEFAULT_LINE_COLOR = (.5, .5, .5);
 
 $TEXT
 

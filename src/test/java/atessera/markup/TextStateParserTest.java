@@ -85,7 +85,7 @@ public class TextStateParserTest
     {
 	final var s = new NamedState("s", new RecordingModel());
 	assertThrows(NullPointerException.class, () ->
-	    new TextStateParser<>(null, s, List.of(), List.of()));
+		     new TextStateParser<>(null, s, List.of(), List.of()));
     }
 
     @Test public void constructorNullInitialState()

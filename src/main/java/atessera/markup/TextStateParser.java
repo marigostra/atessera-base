@@ -137,12 +137,36 @@ public class TextStateParser<M>
     /** State-boundary matchers used during the states phase. */
     final List<NewStateLine<M>> newStateLines;
 
+    /** Cancels headers processing (including header-style comments). */
+    final boolean skipHeaders;
+
     /**
      * Creates a new parser.
      *
      * @param model         the model to populate during parsing, must not be {@code null}
-     * @param initialState  the initial state to use before any transition occurs,
-     *                      must not be {@code null}
+     * @param initialState  the initial state to use before any transition occurs, must not be {@code null}
+     * @param headerLines   the list of header matchers; if {@code null}, an empty
+     *                      list is used
+     * @param newStateLines the list of state-boundary matchers; if {@code null},
+     *                      an empty list is used
+     * @param skipHeaders Do not try to parse headers (including header-style comments).
+     * @throws NullPointerException if {@code model} or {@code initialState} is {@code null}
+     */
+    public TextStateParser(M model, State<M> initialState,
+			   List<HeaderLine<M>> headerLines, List<NewStateLine<M>> newStateLines, boolean skipHeaders)
+    {
+	this.model = requireNonNull(model, "model can't be null");
+	this.initialState = requireNonNull(initialState, "initialState can't be null");
+	this.headerLines = requireNonNullElse(headerLines, List.of());
+	this.newStateLines = requireNonNullElse(newStateLines, List.of());
+	this.skipHeaders = skipHeaders;
+    }
+
+        /**
+     * Creates a new parser with enabled headers parsing.
+     *
+     * @param model         the model to populate during parsing, must not be {@code null}
+     * @param initialState  the initial state to use before any transition occurs, must not be {@code null}
      * @param headerLines   the list of header matchers; if {@code null}, an empty
      *                      list is used
      * @param newStateLines the list of state-boundary matchers; if {@code null},
@@ -156,7 +180,9 @@ public class TextStateParser<M>
 	this.initialState = requireNonNull(initialState, "initialState can't be null");
 	this.headerLines = requireNonNullElse(headerLines, List.of());
 	this.newStateLines = requireNonNullElse(newStateLines, List.of());
+	this.skipHeaders = false;
     }
+
 
     /**
      * Executes the two-phase parsing over the given list of lines.
@@ -178,7 +204,7 @@ public class TextStateParser<M>
     public void parse(List<String> lines)
     {
 	State<M> state = initialState;
-	boolean parsingHeaders = true;
+	boolean parsingHeaders = !skipHeaders;
 	for(final var line: lines)
 	{
 	    if (parsingHeaders)

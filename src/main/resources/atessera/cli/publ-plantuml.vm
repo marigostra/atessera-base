@@ -2,11 +2,39 @@
 @startuml
 skinparam diagramMargin 0
 skinparam defaultFontName Helvetica
-skinparam defaultFontSize 16
+skinparam defaultFontSize 24
 skinparam defaultTextAlignment center
 skinparam sequenceMessageAlign center
 skinparam noteTextAlignment center
 skinparam shadowing false
+
+<style>
+root {
+  BackgroundColor white
+  FontColor black
+  LineColor #808080
+  LineThickness 2
+}
+
+element {
+  BackgroundColor #D8D8FF
+  LineColor #4040FF
+  FontColor black
+  RoundCorner 10
+}
+
+arrow {
+  LineColor #808080
+  LineThickness 2
+  FontColor black
+}
+
+group {
+  BackgroundColor #D8FFD8
+  LineColor #40FF40
+  RoundCorner 10
+}
+</style>
 
 $TEXT
 
